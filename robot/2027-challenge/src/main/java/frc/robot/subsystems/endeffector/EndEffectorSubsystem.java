@@ -11,6 +11,8 @@ import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.simulation.DCMotorSim;
 import edu.wpi.first.wpilibj.util.Color8Bit;
+import static edu.wpi.first.wpilibj2.command.Commands.either;
+
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.RobotMap;
@@ -57,21 +59,38 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /** How long the rollers run out for a full eject, seconds. */
   private static final double EJECT_SECONDS = 1.0;
 
+  // Hold RT (pull in, back out if the cone is stuck). Starting values; live inputs on the
+  // dashboard.
+  /** Motor current that means the cone is stuck, amps. Must be below the current limit above. */
+  private static final double JAM_CURRENT_AMPS = 15.0;
+  /**
+   * The current has to be above JAM_CURRENT_AMPS for this many readings in a row before it counts
+   * as stuck. The code reads the current once per loop and a loop is 20 ms, so 2 = 0.04 s.
+   */
+  private static final double JAM_LOOPS = 2;
+  /** Ignore the current for this long after the rollers start, since starting up is a big spike. */
+  private static final double SPIN_UP_IGNORE_SECONDS = 0.25;
+
   private final TalonFX motor = new TalonFX(RobotMap.END_EFFECTOR_MOTOR_CAN_ID);
 
   // ---- Live inputs on the dashboard: type a new value and it applies right away ----
   // They go back to the starting values above whenever the robot code restarts.
-  // The letter in front says which level first uses it: E = easy, M = medium, H = hard, H+ =
-  // hardest.
-  // The number keeps them in a sensible order, since the dashboard sorts by name.
-  private final LoggedNetworkNumber intakeVolts = input("E1 IntakeVolts", INTAKE_VOLTS);
-  private final LoggedNetworkNumber ejectVolts = input("E2 EjectVolts", EJECT_VOLTS);
+  // They sit in one folder per level (Easy, Medium, Hard). The numbers are only there to keep the
+  // folders and the inputs in a sensible order, since the dashboard sorts by name.
+  private final LoggedNetworkNumber intakeVolts = input("1 Easy/1 IntakeVolts", INTAKE_VOLTS);
+  private final LoggedNetworkNumber ejectVolts = input("1 Easy/2 EjectVolts", EJECT_VOLTS);
   private final LoggedNetworkNumber travelRollerTurns =
-      input("M1 TravelRollerTurns", TRAVEL_ROLLER_TURNS);
+      input("2 Medium/1 TravelRollerTurns", TRAVEL_ROLLER_TURNS);
   private final LoggedNetworkNumber backOffRollerTurns =
-      input("M2 BackOffRollerTurns", BACK_OFF_ROLLER_TURNS);
-  private final LoggedNetworkNumber backOffVolts = input("M3 BackOffVolts", BACK_OFF_VOLTS);
-  private final LoggedNetworkNumber ejectSeconds = input("M4 EjectSeconds", EJECT_SECONDS);
+      input("2 Medium/2 BackOffRollerTurns", BACK_OFF_ROLLER_TURNS);
+  private final LoggedNetworkNumber backOffVolts = input("2 Medium/3 BackOffVolts", BACK_OFF_VOLTS);
+  private final LoggedNetworkNumber ejectSeconds = input("2 Medium/4 EjectSeconds", EJECT_SECONDS);
+
+  private final LoggedNetworkNumber jamCurrentAmps =
+      input("3 Hard/2 JamCurrentAmps", JAM_CURRENT_AMPS);
+  private final LoggedNetworkNumber jamLoops = input("3 Hard/3 JamLoops", JAM_LOOPS);
+  private final LoggedNetworkNumber spinUpIgnoreSeconds =
+      input("3 Hard/1 SpinUpIgnoreSeconds", SPIN_UP_IGNORE_SECONDS);
 
   private static LoggedNetworkNumber input(String name, double startingValue) {
     return new LoggedNetworkNumber("/SmartDashboard/EndEffector/" + name, startingValue);
@@ -86,6 +105,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     config.CurrentLimits.StatorCurrentLimit = STATOR_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.StatorCurrentLimitEnable = true;
     motor.getConfigurator().apply(config);
+
 
     buildMechanism2d();
     if (RobotBase.isSimulation()) {
@@ -113,18 +133,27 @@ public class EndEffectorSubsystem extends SubsystemBase {
    */
   public Command seatCommand() {
     double[] startTurns = new double[1];
-    boolean[] reversed = new boolean[1];
     return runOnce(() -> startTurns[0] = rollerTurns())
         .andThen(run(() -> motor.setVoltage(intakeVolts.get()))
             .until(() -> rollerTurns() - startTurns[0] >= travelRollerTurns.get()))
-        .andThen(runOnce(() -> reversed[0] = false)).andThen(run(() -> {
-          motor.setVoltage(backOffVolts.get());
-          if (!reversed[0] && motor.getVelocity().getValueAsDouble() <= 0) {
-            reversed[0] = true;
-            startTurns[0] = rollerTurns();
-          }
-        }).until(() -> reversed[0] && startTurns[0] - rollerTurns() >= backOffRollerTurns.get()))
-        .finallyDo(motor::stopMotor).withName("Seat");
+        .andThen(backOffCommand()).finallyDo(motor::stopMotor).withName("Seat");
+  }
+
+  /**
+   * Reverse the rollers, back off BackOffRollerTurns, and stop. The rollers can't reverse
+   * instantly, so the back-off is counted from the moment they actually start turning backwards.
+   */
+  private Command backOffCommand() {
+    double[] reverseStartTurns = new double[1];
+    boolean[] reversed = new boolean[1];
+    return runOnce(() -> reversed[0] = false).andThen(run(() -> {
+      motor.setVoltage(backOffVolts.get());
+      if (!reversed[0] && motor.getVelocity().getValueAsDouble() <= 0) {
+        reversed[0] = true;
+        reverseStartTurns[0] = rollerTurns();
+      }
+    }).until(() -> reversed[0] && reverseStartTurns[0] - rollerTurns() >= backOffRollerTurns.get()))
+        .finallyDo(motor::stopMotor);
   }
 
   /** Tap-to-run: rollers run out for EjectSeconds, then stop. */
@@ -134,6 +163,46 @@ public class EndEffectorSubsystem extends SubsystemBase {
         .andThen(run(() -> motor.setVoltage(ejectVolts.get()))
             .until(() -> Timer.getFPGATimestamp() - startSeconds[0] >= ejectSeconds.get()))
         .finallyDo(motor::stopMotor).withName("Eject");
+  }
+
+  /**
+   * Hold-to-run, for a cone already held against the rollers: pull it in. If the current spikes
+   * before the rollers have turned TravelRollerTurns, the cone is stuck, so eject it right away. If
+   * the rollers get to TravelRollerTurns, the cone is at the end, so back off a hair and hold it
+   * there, the same as tap A.
+   */
+  public Command intakeWithJamCheckCommand() {
+    double[] startTurns = new double[1];
+    double[] startSeconds = new double[1];
+    int[] highReadings = new int[1];
+    return runOnce(() -> {
+      startTurns[0] = rollerTurns();
+      startSeconds[0] = Timer.getFPGATimestamp();
+      highReadings[0] = 0;
+      jammed = false;
+    }).andThen(run(() -> {
+      motor.setVoltage(intakeVolts.get());
+      boolean spinningUp = Timer.getFPGATimestamp() - startSeconds[0] < spinUpIgnoreSeconds.get();
+      if (!spinningUp && statorCurrentAmps() > jamCurrentAmps.get()) {
+        highReadings[0]++;
+      } else {
+        highReadings[0] = 0;
+      }
+      jammed = highReadings[0] >= jamLoops.get();
+    }).until(() -> jammed || rollerTurns() - startTurns[0] >= travelRollerTurns.get()))
+        .andThen(either(ejectCommand(), backOffCommand(), () -> jammed)).finallyDo(motor::stopMotor)
+        .withName("IntakeJamCheck");
+  }
+
+  /** True from the moment a stuck cone is detected until the next time RT is pulled. */
+  private boolean jammed = false;
+
+  /** Motor current, amps (always positive). */
+  private double statorCurrentAmps() {
+    if (RobotBase.isSimulation()) {
+      return Math.abs(motorSim.getCurrentDrawAmps()); // the pretend motor's current
+    }
+    return Math.abs(motor.getStatorCurrent().getValueAsDouble());
   }
 
   /** How many turns the rollers have made (positive = in). */
@@ -147,8 +216,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     Command current = getCurrentCommand();
     Logger.recordOutput("EndEffector/Command", current == null ? "none" : current.getName());
     Logger.recordOutput("EndEffector/AppliedVolts", motor.getMotorVoltage().getValueAsDouble());
-    Logger.recordOutput("EndEffector/StatorCurrentAmps",
-        motor.getStatorCurrent().getValueAsDouble());
+    Logger.recordOutput("EndEffector/StatorCurrentAmps", statorCurrentAmps());
+    Logger.recordOutput("EndEffector/Jammed", jammed);
     Logger.recordOutput("EndEffector/MotorVelocityRPS", motor.getVelocity().getValueAsDouble());
     Logger.recordOutput("EndEffector/RollerRotations", rollerRotations);
 
@@ -240,6 +309,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final int CONE = 1;
   private static final int CUBE = 2;
   private int simPiece = NONE; // the c key steps through cone, cube, none
+  private boolean simCrooked = false; // the j key puts in a cone that gets stuck partway
+  /** How far a crooked cone gets before it sticks, inches. */
+  private static final double SIM_CROOKED_STUCK_DEPTH_INCHES = 4.0;
   private double simDepthInches = 0.0; // 0 = just touching the rollers
   private double simLastRollerTurns = 0.0;
   private LoggedMechanismRoot2d simConeRoot;
@@ -298,6 +370,13 @@ public class EndEffectorSubsystem extends SubsystemBase {
     if (DriverStation.isJoystickConnected(5) && DriverStation.getStickButtonPressed(5, 1)) {
       simPiece = (simPiece + 1) % 3;
       simDepthInches = 0.0;
+      simCrooked = false;
+    }
+    // j key (button 2) puts a crooked cone against the rollers
+    if (DriverStation.isJoystickConnected(5) && DriverStation.getStickButtonPressed(5, 2)) {
+      simPiece = CONE;
+      simDepthInches = 0.0;
+      simCrooked = true;
     }
     double turns = motorSim.getAngularPositionRotations();
     double deltaTurns = turns - simLastRollerTurns;
@@ -307,6 +386,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
       simDepthInches += deltaTurns * SIM_INCHES_PER_ROLLER_TURN;
       if (simDepthInches > endDepth) {
         simDepthInches = endDepth; // at the end: rollers slip, piece stays
+      }
+      if (simCrooked && simDepthInches >= SIM_CROOKED_STUCK_DEPTH_INCHES && deltaTurns > 0) {
+        // stuck: the cone stops and it stops the rollers with it, so the current shoots up
+        simDepthInches = SIM_CROOKED_STUCK_DEPTH_INCHES;
+        motorSim.setAngularVelocity(0);
       }
       if (simDepthInches < -0.5) {
         simPiece = NONE; // pushed back out past the rollers: gone
@@ -320,6 +404,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     simFootRoot.setPosition(footCorner[0], footCorner[1]);
     for (int i = 0; i < simConePieces.length; i++) {
       simConePieces[i].setLength(simPiece == CONE ? CONE_PIECE_LENGTHS[i] : 0.0);
+      simConePieces[i]
+          .setColor(simCrooked ? new Color8Bit(255, 60, 60) : new Color8Bit(255, 150, 20));
     }
 
     // cube: its left edge starts just right of the lowest roller and moves left as it is pulled in
@@ -330,7 +416,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }
 
     Logger.recordOutput("EndEffector/Sim/Piece",
-        simPiece == CONE ? "cone" : simPiece == CUBE ? "cube" : "none");
+        simPiece == CONE ? (simCrooked ? "crooked cone" : "cone")
+            : simPiece == CUBE ? "cube" : "none");
     Logger.recordOutput("EndEffector/Sim/GapToEndInches",
         simPiece == NONE ? -1.0 : endDepth - simDepthInches);
   }
