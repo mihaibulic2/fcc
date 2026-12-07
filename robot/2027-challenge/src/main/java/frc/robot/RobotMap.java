@@ -17,4 +17,7 @@ public final class RobotMap {
 
   /** CAN ID of the end effector motor. Every end effector's motor is set to this same ID. */
   public static final int END_EFFECTOR_MOTOR_CAN_ID = 1;
+
+  /** Name of the Limelight, as set in its own settings page. */
+  public static final String LIMELIGHT_NAME = "limelight";
 }
