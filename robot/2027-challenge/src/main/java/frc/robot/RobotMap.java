@@ -15,7 +15,10 @@ public final class RobotMap {
     return Robot.isReal() ? robotState.REAL : robotState.SIM;
   }
 
-  /** CAN ID of the end effector motor. Every end effector's motor is set to this same ID. */
+  /**
+   * CAN ID of the end effector motor. The end effector looks for its motor on the CAN bus when the
+   * code starts, so this is only used if that search finds nothing.
+   */
   public static final int END_EFFECTOR_MOTOR_CAN_ID = 1;
 
   /** Name of the Limelight, as set in its own settings page. */
