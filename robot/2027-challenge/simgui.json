@@ -18,6 +18,34 @@
       }
     }
   },
+  "NetworkTables": {
+    "transitory": {
+      "SmartDashboard": {
+        "EndEffector": {
+          "[0] Hardware": {
+            "open": true
+          },
+          "[1] Easy: hold X = in, hold Y = out": {
+            "open": true
+          },
+          "[2] Medium: tap A = seat cone, tap B = eject": {
+            "open": true
+          },
+          "[3] Calibrate: hold LT (L) = measure jam current": {
+            "open": true
+          },
+          "[4] Hard: hold RT (T) = slow intake, eject if stuck": {
+            "open": true
+          },
+          "[5] Hardest: hold RB (R) = intake once tag is close": {
+            "open": true
+          },
+          "open": true
+        },
+        "open": true
+      }
+    }
+  },
   "NetworkTables Info": {
     "visible": true
   }
