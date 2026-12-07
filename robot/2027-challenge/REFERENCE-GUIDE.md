@@ -8,7 +8,7 @@ Only things the steps below actually use.
 
 ### Bring from home
 
-- [ ] **Printed AprilTag 31, at the known size, mounted on something stiff** (cardboard or foam board). The Limelight check needs it (Section 6.4). Print page 34 of the official PDF at "Actual size" and measure the black square: it must be 6.5 in (165.1 mm). Write the measured size on the back.
+- [ ] **Printed AprilTag 31, at the known size, mounted on something stiff** (cardboard or foam board), ready to tape to a cone. The Limelight check and the HARDEST mode need it (Sections 6.4 and 11.7). Print page 34 of the official PDF at "Actual size" and measure the black square: it must be 6.5 in (165.1 mm). Write the measured size on the back.
 - [ ] **Your Mac work pushed to GitHub.** Before you leave, push the `bot-challenge-reference` branch from the Mac. The Windows laptop at the shop pulls it (Section 7.1); anything not pushed will not be there.
 - [ ] **NI account login (only if Game Tools 2026 is not already on the shop laptop).** An NI account is a free sign-in on ni.com, the company that makes the roboRIO. WPILib's Game Tools page says to log in or create an NI account before downloading the FRC Game Tools (Section 1.2). It does not mention a login for installing or using them. If Section 1.2's check shows Game Tools 2026 already installed, you do not need this.
 
@@ -27,6 +27,7 @@ Only things the steps below actually use.
 - [ ] **Xbox controller** (with its USB cable if it is wired). Drives the robot (Section 8).
 - [ ] **Charged FRC battery.** Powers the board (Section 2.3).
 - [ ] **Ruler.** To re-check the tag's black square if detection looks wrong (Section 6.4).
+- [ ] **A traffic cone** (the game piece), with AprilTag 31 taped on. Every mode in Section 11 is tuned with a real cone.
 
 ## How to use this guide
 
@@ -55,10 +56,10 @@ Facts about this project that the guide relies on:
 6. OPTIONAL: Limelight setup and printing AprilTag 31
 7. Get the code, build it, deploy it
 8. Driver Station: connect, enable, disable, emergency stop
-9. Dashboard (Elastic): confirm data from the robot
+9. Dashboards (Elastic and AdvantageScope): connect and load the layouts
 10. Leave the shop laptop ready for students
-11. Tuning the end effector (placeholder)
-12. Final verification run (placeholder)
+11. Tuning the end effector
+12. Final verification run
 13. Sources
 
 ## How the laptop connects to the robot
@@ -90,7 +91,7 @@ Quick checklist (details below):
 - [ ] WPILib 2026: the folder `C:\Users\Public\wpilib\2026` exists and the "2026 WPILib VS Code" opens (1.1).
 - [ ] FRC Driver Station and roboRIO Imaging Tool are in the Start menu, 2026 version (1.2).
 - [ ] Phoenix Tuner X opens (1.3).
-- [ ] Elastic is listed under `WPILib: Start Tool` (1.4).
+- [ ] Elastic and AdvantageScope are listed under `WPILib: Start Tool` (1.4).
 - [ ] `git --version` works (1.5).
 
 If you do need to install something, do it while you have school internet. Some downloads are large (the WPILib installer is about 2.4 GB). The laptop must be 64-bit Windows 10 or 11.
@@ -164,11 +165,11 @@ If you do need to install something, do it while you have school internet. Some 
 
 **It worked if:** Phoenix Tuner X opens and shows a Devices screen.
 
-### 1.4 Elastic (dashboard)
+### 1.4 Elastic and AdvantageScope (dashboards)
 
-Elastic ships with WPILib. Nothing extra to install.
+Both ship with WPILib. Nothing extra to install.
 
-**Check:** Open the WPILib VS Code. Press `Ctrl+Shift+P`, type `WPILib: Start Tool`, press Enter. "Elastic" should be in the list. (The "2026 WPILib Tools" desktop folder may also contain an Elastic shortcut. UNVERIFIED.)
+**Check:** Open the WPILib VS Code. Press `Ctrl+Shift+P`, type `WPILib: Start Tool`, press Enter. "Elastic" and "AdvantageScope" should be in the list. (The "2026 WPILib Tools" desktop folder may also contain shortcuts for them. UNVERIFIED.)
 
 ### 1.5 Git
 
@@ -435,7 +436,7 @@ Note: with only one VH-109 and no access point, Wi-Fi driving is not available. 
 
 Do steps 5.1 and 5.2 every time. They only look. Then:
 
-- If the motor's card is **green** (latest firmware) and its ID matches what the code expects (5.4), skip 5.3 and 5.4.
+- If the motor's card is **green** (latest firmware) and its ID is the one you chose for all the motors (5.4), skip 5.3 and 5.4.
 
 ### 5.1 Connect Tuner X to the roboRIO
 
@@ -479,6 +480,14 @@ CTRE says you need both the 2026 Phoenix 6 software and 2026 firmware to use the
 
 **All seven motors get the SAME CAN ID.** You set it once, here, in Tuner X. Students do not change it; every group's code uses this one number.
 
+How the reference code finds the motor:
+
+- At startup it asks CAN IDs 0 to 100 and uses the lowest ID where a TalonFX answers. This takes about half a second.
+- If none answers, it uses `END_EFFECTOR_MOTOR_CAN_ID` from `RobotMap.java` (currently `1`) and shows a warning in the Driver Station messages: `EndEffector: no TalonFX answered on CAN IDs 0-100, ...`.
+- Either way it shows the ID it used on the dashboard as `SmartDashboard/EndEffector/MotorCanId` (the Hardware list in the Elastic layout, 9.2).
+- So for the reference, the ID no longer has to match a number in the code. It still matters for the students' code, which uses one fixed number.
+- UNVERIFIED: this scan has never been run on a real CAN bus. If MotorCanId shows a number you did not set, or the motor does not respond, check the ID here in Tuner X and compare.
+
 Facts:
 
 - CTRE says all its production hardware ships with device ID **0**, and suggests starting your own IDs at **1** so a brand-new device added later does not clash. (Source: CTRE's Phoenix 5-era "Bring Up: CAN Bus" page. I did not find the same sentence in the Phoenix 6 docs.)
@@ -487,20 +496,27 @@ Facts:
 
 Steps:
 
-1. Pick the ID. If `robot/2027-challenge/src/main/java/frc/robot/RobotMap.java` already has an end effector / roller motor ID, use that. Otherwise choose one (for example `1`, following CTRE's suggestion) and tell whoever writes the code.
+1. Pick the ID: use `1`. It is the value of `END_EFFECTOR_MOTOR_CAN_ID` in `robot/2027-challenge/src/main/java/frc/robot/RobotMap.java`, so the code's fallback also points at the motor, and it follows CTRE's suggestion to start at 1.
 2. In Tuner X, click the motor's card to open its details page.
 3. In the **ID** textbox, type the ID.
 4. Click **Set**.
 5. **It worked if:** the card shows the new ID and is not red.
 6. To check which physical motor a card belongs to, use the **Blink** feature on the details page; the motor's LEDs flash fast.
 7. **Write the ID down.** Students are asked to find it as part of getting to know the hardware, and you need it for Section 10. CAN ID: `______`
-8. If a different motor (Falcon 500 or Kraken X60) is swapped onto the fixture later, repeat 5.1 to 5.4 for it with the **same** ID.
+8. After the first deploy (Section 7), check that MotorCanId on the dashboard shows this same number (11.1).
+9. If a different motor (Falcon 500 or Kraken X60) is swapped onto the fixture later, repeat 5.1 to 5.4 for it with the **same** ID.
 
 ---
 
 ## 6. OPTIONAL: Limelight setup and printing AprilTag 31
 
-The robot code will set the camera's position on the robot. In the Limelight itself you only need: current software, team number, a fixed IP address, and an AprilTag pipeline with the right family, tag size, and 3D turned on.
+What the reference code reads from the Limelight (over NetworkTables):
+
+- The table named `limelight` (`RobotMap.LIMELIGHT_NAME`). Limelight's docs say the table matches the device name, and a camera given a name like "top" publishes to `limelight-top` instead. So leave the Limelight's name at the default (6.2).
+- `tv` (1 if it sees a target), `tid` (ID of the main tag it sees; the code wants 31), and `targetpose_cameraspace` (where the tag is relative to the camera, in meters). The code turns that last one into a straight-line distance in inches.
+- `targetpose_cameraspace` needs a 3D AprilTag pipeline with the right tag size. The code does not need the camera's position on the robot, because it only uses the tag's position relative to the camera.
+
+In the Limelight itself you need: current software, team number, the default name, a fixed IP address, and an AprilTag pipeline with the right family, tag size, and 3D turned on.
 
 ### 6.0 Which Limelight do you have?
 
@@ -562,24 +578,26 @@ If `10.2.1.11:5801` does not open, try `http://limelight.local:5801/`. If neithe
    - Netmask: `255.255.255.0`
    - Gateway: `10.2.1.1`
 5. Click **Update**.
-6. Power-cycle the robot (main breaker OFF, wait 5 seconds, ON).
-7. **It worked if:** `http://10.2.1.11:5801/` opens the Limelight page, and `http://10.2.1.11:5800/` shows the camera stream.
+6. Check the Limelight's name (hostname) is `limelight`, the default. If someone changed it, set it back. UNVERIFIED: the exact label and where it sits on the Settings tab. Limelight's docs only say a renamed camera publishes to `limelight-<name>`, which the code would not find.
+7. Power-cycle the robot (main breaker OFF, wait 5 seconds, ON).
+8. **It worked if:** `http://10.2.1.11:5801/` opens the Limelight page, and `http://10.2.1.11:5800/` shows the camera stream.
 
 To undo a bad IP setting: hold the Limelight's config button for 10 seconds after it boots. It goes back to automatic addressing.
 
 ### 6.3 AprilTag pipeline
 
 1. Open `http://10.2.1.11:5801/`.
-2. Use pipeline **0** (the robot code normally starts on pipeline 0. UNVERIFIED for this project's code; confirm with whoever writes the vision code).
+2. Use pipeline **0**. The reference code never picks a pipeline; it reads whatever pipeline is running. UNVERIFIED: that the Limelight starts on pipeline 0 after power-up. If the tag readouts stay empty after a power cycle, check which pipeline is active.
 3. **Input** tab: set **Pipeline Type** to **Fiducial Markers**. LEDs (if your model has them): off.
 4. **Standard** tab:
    - **Family**: **AprilTag Classic 36h11**.
    - **Marker Size**: the size of the printed tag's black square in **millimeters**. For a tag printed per 6.4 this is `165.1`. If your printed tag measures differently, type what you measured.
    - **ID Filters**: `31` (optional; it makes the Limelight ignore other tags).
-5. **Advanced** tab: turn on **Full 3D Targeting**. UNVERIFIED: the name and location come from another team's setup notes, not from Limelight's docs. If you do not see it, look for any setting with "3D" in its name on the pipeline tabs.
-6. Do not set the camera position ("limelight pose in robot space") here. The robot code sets it.
+5. **Advanced** tab: turn on **Full 3D Targeting**. UNVERIFIED: the name and location come from another team's setup notes, not from Limelight's docs. If you do not see it, look for any setting with "3D" in its name on the pipeline tabs. Without it, the code's tag distance does not work.
+6. You can leave the camera position ("limelight pose in robot space") alone. The reference code does not use it.
 7. Save the pipeline if the interface asks (UNVERIFIED whether it auto-saves).
 8. **It worked if:** hold the printed tag (6.4) about 1 to 2 meters in front of the camera. The stream shows a box around the tag with the ID 31.
+9. Once the code is deployed, check the robot side too: in the Elastic layout's Hardest list (9.2), **TagVisible** turns green and **TagDistanceInches** shows a distance that changes as you move the tag (it shows `-1` with no tag). Measure the camera-to-tag distance with the ruler once and compare. UNVERIFIED: how close they will match.
 
 ### 6.4 Print AprilTag 31 at a known size
 
@@ -592,9 +610,10 @@ To undo a bad IP setting: hold the Limelight's config button for 10 seconds afte
 2. Tag ID 31 is on **page 34** of that PDF (one tag per page).
 3. Open the PDF in a PDF reader app (Adobe Acrobat Reader is better than a web browser, which may rescale it).
 4. Print **page 34 only**, on Letter paper, with scale set to **Actual size** or **Scale: 100%**. Do not use "Fit to page".
-5. Measure the black square with a ruler. It must be **6.5 in x 6.5 in (165.1 mm x 165.1 mm)**. If it is not, the printer scaled it: fix the print settings, or type your measured size in mm into **Marker Size** (6.3) and tell whoever writes the code.
+5. Measure the black square with a ruler. It must be **6.5 in x 6.5 in (165.1 mm x 165.1 mm)**. If it is not, the printer scaled it: fix the print settings, or type your measured size in mm into **Marker Size** (6.3). The code does not use the tag size; only the Limelight does.
 6. Mount the paper flat on something rigid (cardboard, foam board). The math assumes the tag is perfectly flat. Avoid putting it in a plastic sleeve: it reflects light.
 7. Keep the white area around the black square. Do not trim it.
+8. Tape the mounted tag to the cone where the Limelight can see it as the cone comes toward the rollers.
 
 ---
 
@@ -713,7 +732,11 @@ In WPILib VS Code: `Ctrl+Shift+P`, type `WPILib: Start RioLog`, press Enter. Err
 
 ### 7.6 Note about log files and a USB stick
 
-The code writes log files to a USB stick plugged into the roboRIO (`/U/logs`). Plug the USB flash drive from "What to bring" into one of the roboRIO's USB-A ports before powering on. UNVERIFIED: whether the program runs cleanly without a stick. If RioLog shows errors mentioning `/U/`, that is the cause.
+The code writes log files to a USB stick plugged into the roboRIO (`/U/logs`). Plug the USB flash drive from "What to bring" into one of the roboRIO's USB-A ports before powering on.
+
+- With the stick: every run is saved (`/U/logs/main/` for the robot log, `/U/logs/ctre/` for the motor's own log). You can look at a run again later (9.4).
+- Without the stick: there is only the live view in Elastic and AdvantageScope. Nothing is saved.
+- UNVERIFIED: whether the program runs cleanly without a stick. If RioLog shows errors mentioning `/U/`, that is the cause.
 
 ### 7.7 Verify once: students deploying from their own laptop
 
@@ -772,7 +795,18 @@ UNVERIFIED: I found no official source that says two laptops can be connected th
 1. Make sure nobody is near the roller.
 2. On the **Operation** tab, select **TeleOperated** mode.
 3. Click **Enable**.
-4. Use the controller. (Which buttons do what depends on the code. Ask whoever wrote it.)
+4. Use the controller. With a student's code, the buttons are whatever they wrote. With the reference code:
+
+   | Button | Mode | What it does |
+   |---|---|---|
+   | Hold X | EASY | Rollers pull in while held |
+   | Hold Y | EASY | Rollers push out while held |
+   | Tap A | MEDIUM | Pulls the cone in until it hits the end, backs off a little, holds |
+   | Tap B | MEDIUM | Ejects for a set time. Also stops a running tap A |
+   | Hold RT | HARD | For a cone placed on the rollers: slow intake; if the cone gets stuck, ejects it. Release ejects |
+   | Hold RB | HARDEST | Rollers stay off until tag 31 is close, then same as tap A. Release ejects, only if the rollers ran |
+   | Hold LT | (not a mode) | Calibrate: measures the currents RT needs (11.5) |
+
 5. Click **Disable**, or press **Enter**.
 
 Robot status LEDs while enabled (Talon FX): **solid orange** = enabled with zero output; **blinking green** = driving forward; **blinking red** = driving in reverse.
@@ -794,7 +828,11 @@ Keyboard summary:
 
 ---
 
-## 9. Dashboard (Elastic): confirm data from the robot
+## 9. Dashboards (Elastic and AdvantageScope): connect and load the layouts
+
+Elastic is where you see and change the live inputs. AdvantageScope is where you watch the motor current as a graph. You need both for tuning (Section 11).
+
+### 9.1 Connect Elastic
 
 1. Keep the Driver Station open and connected (Communications green).
 2. Open the WPILib VS Code. Press `Ctrl+Shift+P`, type `WPILib: Start Tool`, press Enter, choose **Elastic**.
@@ -805,6 +843,47 @@ Keyboard summary:
 6. **It worked if:** the bottom of the window shows green text `Network Tables: Connected (<address>)`. Red `Network Tables: Disconnected` means it is not connected.
 7. To see data: click the **+** button labeled **Add Widget** in the top bar. A tree of topics opens. Expand tables by clicking their names. Drag a topic onto the grid to show its value.
 8. A good first check: the code publishes build metadata. Look for a table named `AdvantageKit` and inside it the git commit (`GitSHA`). UNVERIFIED: the exact path (it may be under `AdvantageKit/RealMetadata`). Compare the value with `git log -1` on the laptop. If they match, the robot is running the code you just deployed.
+
+### 9.2 Load the Elastic layout
+
+The project has a ready layout: `feds-central\robot\2027-challenge\src\main\deploy\elastic-layout.json`.
+
+**Opening a layout replaces whatever layout Elastic has now.** If the current one matters (for example a layout the team uses for the 2026 robot), save it first:
+
+1. In Elastic, click **File** > **Export Layout** (`Ctrl+Shift+S`). Save it somewhere you will find it, for example the Desktop, with a name that says what it is.
+
+Then load the project's layout:
+
+1. Click **File** > **Open Layout** (`Ctrl+O`).
+2. Pick `elastic-layout.json` from the folder above.
+3. **It worked if:** a tab named **End Effector** opens with a large **JAMMED** box and a list for each mode.
+
+What the layout shows:
+
+- **JAMMED**: a large box, top left. Red when the code says a cone is stuck, dark gray otherwise. It reads `SmartDashboard/Jammed`, which `JamIndicator.setJammed(true/false)` publishes (`JamIndicator.java`; it also publishes a picture named `JammedLight` that turns red). Every group's code uses this same call, so this box works with a student's code too.
+- One titled list per mode: **Hardware**, **Easy**, **Medium**, **Calibrate**, **Hard**, **Hardest**. Each holds that mode's inputs as number boxes. To change one, type a new value and press Enter; it applies right away. UNVERIFIED: that Enter is what sends it; Elastic's docs only say a text display can be edited to update the value. If Enter does nothing, look for a submit button next to the box.
+- The letter in brackets in some list titles, like `(L)`, is the keyboard key for that button in the simulator. Ignore it on the real robot.
+- Readouts that are not inputs: **MotorCanId** (Hardware), **JamThresholdAmps** (Calibrate), and **TagVisible**, **TagDistanceInches**, **ConeIsClose** (Hardest). **SetStartPointHere** (Hardest) is a switch, not a number.
+- With a student's code, only the JAMMED box works. All the inputs belong to the reference code.
+
+### 9.3 AdvantageScope: connect to the robot and load the layout
+
+1. Open the WPILib VS Code. Press `Ctrl+Shift+P`, type `WPILib: Start Tool`, press Enter, choose **AdvantageScope**.
+2. Set the robot address once: click **App** > **Show Preferences...** and under "Robot Address" enter `10.2.1.2` (Path B) or `172.22.11.2` (Path A). (AdvantageScope's docs give this menu for Windows. UNVERIFIED: whether the WPILib copy fills it in from the team number by itself.)
+3. Click **File** > **Connect to Robot**. AdvantageScope's docs say this opens a choice of **Default** or a specific live source. Choose **Default** first. If the graph stays empty while connected, try **NetworkTables (AdvantageKit)**, which the docs describe as the one for robot code running AdvantageKit. UNVERIFIED: which one the layout file needs.
+4. Load the layout: **File** > **Import Layout...**, pick `feds-central\robot\2027-challenge\advantagescope-layout.json`. UNVERIFIED: whether importing replaces the tabs you have. If you have AdvantageScope tabs you want to keep, save them first with **File** > **Export Layout...**.
+5. Open the **Motor** tab.
+
+What the Motor tab shows, and why it matters:
+
+- The motor's stator current (`EndEffector/StatorCurrentAmps`), drawn against two flat lines: **ConeAtEndCurrentAmps** (tap A and RB stop when the current reaches it) and **JamThresholdAmps** (RT calls the cone stuck when the current reaches it). The lines move as you change the inputs in Elastic.
+- The applied volts and the motor speed, on the same time axis.
+- This graph is how you see what the current does: the spike when the rollers start from rest, the level while a cone is being pulled in, and the jump when the cone hits the end or sticks. Every current number in Section 11 is set by looking at where these sit compared to the two lines.
+- Other values the code logs, if you want to add them: `EndEffector/RollerInches` (how far the rollers have moved a cone since the code started), `EndEffector/Command` (which command is running), `EndEffector/Jammed`.
+
+### 9.4 Looking at a run again later
+
+With the USB stick in the roboRIO (7.6), every run is saved under `/U/logs/main/`. To look at one: take the stick out (robot off), plug it into the laptop, and in AdvantageScope open the newest `.wpilog` file from the `logs\main` folder (**File** > **Open Log(s)...**; UNVERIFIED: exact label). The same layout works on it. Put the stick back in the roboRIO afterward.
 
 ---
 
@@ -899,12 +978,13 @@ The repo `feds201/feds-central` on GitHub is public, so reading it over HTTPS ne
 - [ ] The Ethernet cable to the radio's DS port (if you use Path B) stays at the fixture.
 - [ ] The Xbox controller stays at the fixture, and in the Driver Station's USB Devices tab it is locked in slot **0** (8.3).
 - [ ] The Driver Station team number is `201` (8.1).
+- [ ] Elastic is open with the project layout loaded (9.2), so students can see the JAMMED box.
 
 ### 10.6 Facts students will need
 
 Write these on a note at the fixture, or give them to whoever owns the students' doc:
 
-- [ ] **Motor CAN ID:** `______` (from 5.4). All seven motors use this same ID; students are asked to find it as part of getting to know the hardware.
+- [ ] **Motor CAN ID:** `______` (from 5.4). All seven motors use this same ID; students are asked to find it as part of getting to know the hardware. (The reference code finds the ID by itself; students' code does not.)
 - [ ] **Motor model on the fixture right now:** Falcon 500 / Kraken X60 (from 5.2).
 - [ ] **Clone path:** (from 10.1).
 - [ ] **Result of 7.7** (deploying from their own laptop): works / does not work. Students were told to ask you first.
@@ -913,11 +993,189 @@ Write these on a note at the fixture, or give them to whoever owns the students'
 
 ## 11. Tuning the end effector
 
-To be filled in once the code is finished.
+Do these in order, at the fixture, with a real cone. Each step builds on the one before.
+
+Setup for the whole section:
+
+- The reference code is deployed (7.4), the Driver Station shows all three lights green (8.2).
+- Elastic is on the **End Effector** tab of the project layout (9.2). AdvantageScope is on the **Motor** tab (9.3).
+- Every number named below is an input in that mode's list in Elastic. Type a value, press Enter, and it applies at once. No redeploy needed.
+- The values go back to the code's defaults whenever the robot code restarts (11.8 covers saving them).
+- Keep a hand near the keyboard. **Enter** disables. **Tap B** stops a tap A or anything else the rollers are doing.
+
+### 11.1 Before you start
+
+1. Before enabling, in the Hardware list check **MotorCanId** is the ID you set in Tuner X (5.4). If it is a different number, or the Driver Station shows the warning `no TalonFX answered on CAN IDs 0-100`, stop and check the motor in Tuner X (5.2).
+2. Still in Hardware, check **RollerDiameterInches** (default 2) and **GearRatio** (default 2.5, 12T to 30T) match the end effector on the fixture. Every distance in inches below depends on these two.
+3. Enable. Hold **X** for about a second with no cone. Check the rollers turn the way that pulls a cone **in**.
+4. If they turn the wrong way: disable, change `MOTOR_INVERTED` at the top of `EndEffectorSubsystem.java` from `false` to `true` (or back), and redeploy (7.4). It is not a dashboard input.
+
+### 11.2 EASY: hold X, hold Y
+
+Inputs (Easy list): **IntakeVolts** (default 6), **EjectVolts** (default -6).
+
+1. Feed a cone to the rollers and hold **X**. It should pull in firmly without slamming.
+2. Hold **Y**. It should push the cone fully out.
+3. Too weak or too violent: change the volts. Intake is positive, eject negative.
+4. Tap A and RB also pull in at **IntakeVolts**, so the value you settle on here carries into 11.3 and 11.7.
+
+### 11.3 MEDIUM: tap A, tap B
+
+What tap A does: runs in at **IntakeVolts** until the stator current reaches **ConeAtEndCurrentAmps**, then backs off **BackOffInches** at **BackOffVolts** and stops. The motor is in brake mode, so the rollers then hold the cone where it is. Tap B runs out at **EjectVolts** for **EjectSeconds**.
+
+Inputs (Medium list): **ConeAtEndCurrentAmps** (starts at 40, the motor's stator current limit), **BackOffInches** (default 0.3), **BackOffVolts** (default -1), **EjectSeconds** (default 1).
+
+Why 40: a cone that hits the end stops the rollers, and a stopped motor pulls all the current it is allowed, which is the 40 A limit.
+
+1. Feed a cone in, tap **A**, watch the cone and the Motor graph.
+2. On the graph you should see: a spike when the rollers start, a lower level while the cone moves in, then the current climbing to the **ConeAtEndCurrentAmps** line when the cone hits the end. Then a short negative-volts blip for the back-off, then zero.
+3. Tap **B**. The cone should come fully out.
+
+Symptoms and what to change:
+
+- **Never stops** (cone at the end, rollers still straining): tap B now. On the graph, the current at the end flattens just under the line instead of reaching it. Lower **ConeAtEndCurrentAmps** to a little under where it flattens, but well above the level while the cone was moving.
+- **Stops the instant it starts**: on the graph, the startup spike reaches the ConeAtEndCurrentAmps line. No dashboard number fixes this cleanly: a roller starting from rest and a roller stopped by the cone draw the same current, and tap A has no "ignore the start" time like RT has. It needs a code change. Note it and move on to the other modes.
+- **Backs off too far or not enough**: change **BackOffInches**. It is roller travel, so if the cone slips on the rollers it moves less than this.
+- **Back-off never finishes** (rollers stay stalled at the end, or creep): **BackOffVolts** is too weak to turn the rollers backward. Make it more negative (for example -1.5, -2).
+- **Cone falls out after seating**: it backed off too far. Lower **BackOffInches**. If it still slides out with the rollers stopped, the rollers are not gripping enough to hold it; that is the build, not a number.
+- **Eject leaves the cone partly in**: raise **EjectSeconds** or make **EjectVolts** more negative.
+
+### 11.4 How LT and RT read the current
+
+LT (calibrate) and RT (HARD) both run at **SlowIntakeVolts** (default 1.5), slowly, so there is time to see the current change while the cone is still on its way in. Both skip the first **IgnoreSeconds** (default 0.1) after the rollers start, so the startup spike is not counted. Setting IgnoreSeconds to 0 turns that off. Both inputs are in the Calibrate list and apply to LT and RT alike.
+
+### 11.5 Calibrate: hold LT
+
+LT is not a scoring mode. It measures two currents RT needs: **SteadyCurrentAmps** (a cone being pulled in normally) and **JamCurrentAmps** (a cone stuck).
+
+1. Hold **LT**. The rollers turn slowly.
+2. Feed a cone in by hand and let the rollers pull it until it is stuck against the end.
+3. Keep holding LT about **half a second** more, with the cone stuck.
+4. Release LT.
+5. **SteadyCurrentAmps** and **JamCurrentAmps** in the Calibrate list change to the new values, and **JamThresholdAmps** updates.
+
+If you release less than about half a second after pressing (plus IgnoreSeconds), nothing is stored and the values stay as they were.
+
+How the code works the numbers out (`storeCalibration`), from the current it read once per loop (every 0.02 s) for the whole hold:
+
+- **JamCurrentAmps**: it takes the last half second before you let go and averages the 4 highest readings in it. That is why you keep holding with the cone stuck.
+- **When the jam began**: walking back from the moment you let go, it finds the last reading below halfway between the lowest current of the whole hold and the jam current.
+- **SteadyCurrentAmps**: the average of 4 readings ending **SteadyLookBackSeconds** (default 0.1) before the jam began. That is the cone moving in normally, just before it hit.
+- **JamThresholdAmps** (a readout) = SteadyCurrentAmps + **JamThresholdPercent** of the way from SteadyCurrentAmps to JamCurrentAmps. With the defaults (3 A, 30 A, 85%) that is 3 + 0.85 x 27 = about 26 A. It is the second flat line on the Motor graph.
+
+What a sensible result looks like:
+
+- SteadyCurrentAmps is low, JamCurrentAmps is several times larger, and JamThresholdAmps sits between them, closer to the jam.
+- Do it two or three times. The numbers should land close to each other each time.
+- On the graph, SteadyCurrentAmps matches the level while the cone was moving, and JamCurrentAmps matches the level after it stuck.
+
+If it looks wrong:
+
+- **Steady and jam almost equal**: the cone never stuck, or you let go too soon. Do it again and hold half a second with the cone stuck.
+- **Steady looks too high** (it caught the climb into the jam): raise **SteadyLookBackSeconds** a little.
+- **The cone does not move at all, or stalls partway on a good cone**: **SlowIntakeVolts** is too weak. Raise it and calibrate again. The jam current depends on the volts, so always calibrate again after changing SlowIntakeVolts.
+- **Typing them in by hand** also works: read the level while the cone was moving and the level after it stuck off the Motor graph, and type them into **SteadyCurrentAmps** and **JamCurrentAmps**.
+
+### 11.6 HARD: hold RT
+
+Place the cone on the rollers first, tip just touching, the same way every time. Then hold **RT**.
+
+What it does: pulls in at **SlowIntakeVolts** and counts how far the rollers have moved the cone. It stops when one of these happens first:
+
+- **The cone made it**: the rollers moved it at least **TravelInches** minus **CloseEnoughInches**. It backs off and holds, the same as tap A.
+- **The cone is stuck**: the current stayed at or above **JamThresholdAmps** for **JamReadingsInARow** readings in a row (one reading per 0.02 s), before the cone made it. **Jammed** goes true (the JAMMED box turns red) and the rollers eject the cone.
+
+Jammed stays true until you release RT. Releasing RT always ejects, whichever way it went.
+
+Inputs (Hard list): **TravelInches** (default 13.2, a cone is 12.8 in tall), **CloseEnoughInches** (default 0.6), **JamReadingsInARow** (default 2). Also **JamThresholdPercent** in the Calibrate list.
+
+1. Calibrate first (11.5).
+2. A good cone: hold RT. It should go all the way in, back off, and the JAMMED box should stay gray. Release: it ejects.
+3. A stuck cone: put the cone on crooked, or hold it back by hand (keep fingers clear of the rollers). JAMMED should turn red and the cone should come back out. Release RT: JAMMED goes gray.
+4. Do each a few times.
+
+Symptoms and what to change:
+
+- **A good cone is called stuck** (JAMMED goes red on a cone that was fine):
+  - If the graph shows the startup spike crossing the JamThresholdAmps line: raise **IgnoreSeconds**.
+  - If the current crossed the line for a moment partway in (a bump): raise **JamReadingsInARow**, or raise **JamThresholdPercent**.
+  - If the cone actually reached the end and the jam was its normal stop: the rollers counted less travel than TravelInches minus CloseEnoughInches. Add `EndEffector/RollerInches` to the graph, see how far it moved from press to stop, and lower **TravelInches** to that, or raise **CloseEnoughInches**. Check the cone started tip-on-the-rollers, and check RollerDiameterInches and GearRatio (11.1).
+- **A stuck cone is not detected** (rollers keep straining, JAMMED stays gray): on the graph, the current never reaches the JamThresholdAmps line, or not for long enough. Calibrate again, then lower **JamThresholdPercent** or **JamReadingsInARow**. If the rollers slip on the stuck cone and keep turning, the code keeps counting inches and may decide the cone made it; no number fixes that.
+- **A good cone stops short of the end and backs off**: TravelInches minus CloseEnoughInches is less than the real travel. Raise **TravelInches** or lower **CloseEnoughInches**.
+
+### 11.7 HARDEST: hold RB
+
+What it does: while RB is held, the rollers stay off until the Limelight sees tag 31 closer than **StartTagDistanceInches**. Then they pull in at **IntakeVolts**, and from there it is the same as tap A (stop at ConeAtEndCurrentAmps, back off, hold). Before the cone is in, they stop again if the tag moves back past StartTagDistanceInches plus **StopExtraInches**. If the tag goes out of view (it will, once the cone is partly in), the rollers carry on with what they were doing. Releasing RB ejects, but only if the rollers ran.
+
+Inputs and readouts (Hardest list):
+
+- **StartTagDistanceInches** (default 22): closer than this counts as "close".
+- **StopExtraInches** (default 1): how much farther the tag has to go before the rollers stop again. The gap keeps them from flickering on and off at the edge.
+- **TagReadingsInARow** (default 3): the tag has to say "close" (or "far") this many readings in a row before the code believes it.
+- **SetStartPointHere**: a switch. Turn it on and the code copies the tag's current distance into StartTagDistanceInches, then turns the switch back off.
+- Readouts: **TagVisible** (sees tag 31), **TagDistanceInches** (`-1` = no tag), **ConeIsClose** (what the code currently thinks). These update all the time, even with RB not held and the robot disabled.
+
+1. Check the Limelight first (6.3, step 9): TagVisible on, TagDistanceInches sensible.
+2. Hold the cone, tag facing the camera, at the spot where the rollers should start.
+3. Turn on **SetStartPointHere**. **StartTagDistanceInches** changes to the current distance. If the tag was not visible at that moment, nothing is copied; try again.
+4. With the robot disabled, move the cone in and out past that spot and watch **ConeIsClose** turn on and off.
+5. Enable, hold **RB**, and bring the cone in. The rollers should start at that spot and seat the cone. Release: it ejects.
+
+Symptoms and what to change:
+
+- **Rollers start too early or too late**: redo steps 2 and 3, or type a value into **StartTagDistanceInches**.
+- **Rollers flicker on and off near the start point**: raise **StopExtraInches** or **TagReadingsInARow**.
+- **Slow to react**: lower **TagReadingsInARow**.
+- **Nothing happens**: TagVisible is off. Check the Limelight's name, pipeline, and 3D setting (6.2, 6.3).
+- **Seats badly**: it uses the tap A numbers. Fix them in 11.3.
+
+### 11.8 Save the result
+
+The dashboard values go back to the code's defaults whenever the robot code restarts (a deploy, a roboRIO reboot, a power cycle).
+
+1. Once everything is tuned, take a screenshot of the Elastic **End Effector** tab (Windows key + Shift + S).
+2. Later, on your Mac, update the defaults at the top of `EndEffectorSubsystem.java` to match. Each input has a constant with the same name in capitals (for example **IntakeVolts** is `INTAKE_VOLTS`, **JamThresholdPercent** is `JAM_THRESHOLD_PERCENT`). `CONE_AT_END_CURRENT_AMPS` is set to the current limit; replace it with a number if you changed it. Do not edit code on the shop laptop (10.4).
+3. Commit, push, and pull on the shop laptop as in 7.1.
+
+### 11.9 Doing it again on another end effector
+
+Each student group's build will behave a little differently. On each one:
+
+1. 11.1: MotorCanId, Hardware numbers, and the direction check. A motor mounted the other way needs `MOTOR_INVERTED` flipped and a redeploy.
+2. 11.5: calibrate with LT, two or three times.
+3. Quick check: tap A, then tap B. Hold RT with a good cone, then with a stuck one.
+
+If it misbehaves, check in this order:
+
+1. Direction (11.1).
+2. Tap A on the Motor graph: does the current at the end reach the ConeAtEndCurrentAmps line (11.3)?
+3. RT: does this build's end sit at a different depth? Look at RollerInches and adjust **TravelInches** (11.6).
+4. RB: if the Limelight or the build sits differently, redo SetStartPointHere (11.7).
+
+### 11.10 Never tried on real hardware
+
+All of this works in the simulator. None of it has been checked on the fixture yet:
+
+- The CAN ID scan (5.4).
+- Whether the current at the end actually reaches the 40 A check for tap A, or sits just under it (11.3).
+- Whether the startup current trips the tap A check (11.3) or the RT check (11.6).
+- Whether 1.5 V (SlowIntakeVolts) is enough to pull a cone in (11.5).
+- The Limelight 3D settings and the tag distance (6.3).
+- The steady and jam currents. The defaults (3 A and 30 A) are placeholders until the first calibration.
 
 ## 12. Final verification run
 
-To be filled in once the code is finished.
+Do this before students arrive, after Section 11, with the reference code deployed and a real cone.
+
+- [ ] **X / Y**: hold X pulls the cone in, hold Y pushes it out.
+- [ ] **Tap A** seats the cone and stops; **tap B** ejects it fully.
+- [ ] **Hold RT** with a good cone: goes in, backs off, holds; JAMMED stays gray. Release ejects.
+- [ ] **Hold RT** with a stuck cone: the **JAMMED box goes red** and the cone comes back out. Release: JAMMED goes gray.
+- [ ] **Hold RB**: rollers stay off until the cone reaches the start point, then seat it. Release ejects.
+- [ ] **Hold LT**, calibrate: SteadyCurrentAmps and JamCurrentAmps update to sensible values (11.5).
+- [ ] **Layouts load**: the Elastic layout (9.2) and the AdvantageScope layout (9.3) both open and show live data.
+- [ ] The Elastic screenshot of the tuned values is saved (11.8).
+- [ ] The shop laptop is left as "Leave the shop laptop ready for students" describes (Section 10): one clone, VS Code open on `robot\2027-challenge`, `git fetch` works with no prompt, clean tree on a known branch, USB stick in the roboRIO, controller locked in slot 0, Elastic open on the project layout.
 
 ---
 
@@ -983,12 +1241,20 @@ Limelight
 - Pipelines: https://docs.limelightvision.io/docs/docs-limelight/getting-started/pipelines
 - AprilTag pipelines: https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltags
 - 3D AprilTags: https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-3d
+- NetworkTables API (table name follows the device name; tv, tid, targetpose_cameraspace): https://docs.limelightvision.io/docs/docs-limelight/apis/complete-networktables-api
 - Downloads (Hardware Manager, OS images): https://docs.limelightvision.io/docs/resources/downloads
 
 Elastic
 
 - Connecting to your robot: https://frc-elastic.gitbook.io/docs/getting-started/connecting-to-your-robot.md
 - Adding widgets: https://frc-elastic.gitbook.io/docs/customizing-your-dashboard/adding-and-customizing-widgets.md
+- App navigation (File > Open Layout, Export Layout): https://frc-elastic.gitbook.io/docs/getting-started/app-navigation.md
+- Widget reference (Text Display editing, Boolean Box colors): https://frc-elastic.gitbook.io/docs/additional-features-and-references/widgets-list-and-properties-reference.md
+
+AdvantageScope
+
+- Live sources (Connect to Robot, robot address in App > Show Preferences): https://docs.advantagescope.org/overview/live-sources/
+- Navigation (Import Layout, Export Layout): https://docs.advantagescope.org/overview/navigation/
 
 Third-party (used only where marked UNVERIFIED)
 
