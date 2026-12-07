@@ -2,6 +2,7 @@ package frc.robot.subsystems.endeffector;
 
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.system.plant.LinearSystemId;
@@ -43,16 +44,17 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
  */
 public class EndEffectorSubsystem extends SubsystemBase {
   // ---- Numbers to tweak on the real setup ----
-  // Everything in this block is a starting value. Each one is a live input on the dashboard.
+  // Everything in this block is a starting value. Most are live inputs on the dashboard; the
+  // ones that are not say so.
 
   // The hardware
   /** Roller diameter, inches. One roller turn moves the cone pi times this far. */
   private static final double ROLLER_DIAMETER_INCHES = 2.0;
   /** Motor turns per roller turn: 12T pulley on the motor, 30T on the roller. */
   private static final double GEAR_RATIO = 30.0 / 12.0;
-  /** Flip this if "in" spins the rollers the wrong way. */
+  /** Flip this if "in" spins the rollers the wrong way. Not on the dashboard: change it here. */
   private static final boolean MOTOR_INVERTED = false;
-  /** Max motor current, amps. */
+  /** Max motor current, amps. Not on the dashboard: change it here. */
   private static final double STATOR_CURRENT_LIMIT_AMPS = 40.0;
 
   // Hold X / hold Y
@@ -228,8 +230,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     TalonFXConfiguration config = new TalonFXConfiguration();
     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
     config.MotorOutput.Inverted =
-        MOTOR_INVERTED ? com.ctre.phoenix6.signals.InvertedValue.Clockwise_Positive
-            : com.ctre.phoenix6.signals.InvertedValue.CounterClockwise_Positive;
+        MOTOR_INVERTED ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
     config.CurrentLimits.StatorCurrentLimit = STATOR_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.StatorCurrentLimitEnable = true;
     motor.getConfigurator().apply(config);
@@ -387,7 +388,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
     // Steady current: a few readings from shortly before the jam began, which is the cone being
     // pulled in normally.
-    int lookBackReadings = (int) Math.round(steadyLookBackSeconds.get() / 0.02);
+    int lookBackReadings = (int) Math.round(Math.max(0, steadyLookBackSeconds.get()) / 0.02);
     int steadyEnd = Math.max(READINGS_TO_AVERAGE, lastBeforeJam + 1 - lookBackReadings);
     double steady = average(readings.subList(steadyEnd - READINGS_TO_AVERAGE, steadyEnd));
 
@@ -423,8 +424,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }).until(() -> coneIsClose.get() && coneAtEnd())).andThen(backOffCommand())
         .andThen(run(motor::stopMotor)) // wait here until the button is let go
         .finallyDo(() -> {
-          coneIsClose.reset(false); // releasing RB forgets everything, as if the robot just turned
-                                    // on
+          // releasing RB forgets everything, as if the robot just turned on
+          coneIsClose.reset(false);
           motor.stopMotor();
         }).withName("IntakeWhenTagClose");
   }
@@ -521,7 +522,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     return Math.abs(motor.getStatorCurrent().getValueAsDouble());
   }
 
-  /** How far the rollers have moved a cone since the code started, inches (positive = in). */
+  /** How far the rollers have turned since the motor powered on, in inches of cone travel. */
   private double rollerInches() {
     double rollerTurns = motor.getPosition().getValueAsDouble() / gearRatio.get();
     return rollerTurns * Math.PI * rollerDiameterInches.get();
@@ -723,6 +724,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     if (DriverStation.isJoystickConnected(5) && DriverStation.getStickButtonPressed(5, 2)) {
       simPiece = CONE;
       simDepthInches = 0.0;
+      simAwayInches = 0.0;
       simCrooked = true;
     }
     // up / down arrow keys (buttons 3 and 4) slide a cone toward / away from the rollers
