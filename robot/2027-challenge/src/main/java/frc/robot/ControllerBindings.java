@@ -15,8 +15,11 @@ public class ControllerBindings {
       return; // nothing to bind before RobotContainer constructed
     }
 
-    // TODO: impl me - bind your buttons to commands here.
-    // This is the controller plugged into the shop laptop (port 0). Use this one for the challenge.
+    var endEffector = container.getEndEffector();
+
+    // EASY: hold X = cone in, hold Y = cone out
+    driver.x().whileTrue(endEffector.runInCommand());
+    driver.y().whileTrue(endEffector.runOutCommand());
   }
 
   public void setupOperatorBindings(CommandXboxController operator) {

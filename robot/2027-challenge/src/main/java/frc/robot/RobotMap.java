@@ -15,5 +15,6 @@ public final class RobotMap {
     return Robot.isReal() ? robotState.REAL : robotState.SIM;
   }
 
-  // TODO: impl me - CAN IDs and constants go here
+  /** CAN ID of the end effector motor. Every end effector's motor is set to this same ID. */
+  public static final int END_EFFECTOR_MOTOR_CAN_ID = 1;
 }
