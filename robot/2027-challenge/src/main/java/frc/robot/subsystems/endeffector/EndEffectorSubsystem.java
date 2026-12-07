@@ -19,6 +19,7 @@ import static edu.wpi.first.wpilibj2.command.Commands.none;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.JamIndicator;
 import frc.robot.RobotMap;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -534,8 +535,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     Logger.recordOutput("EndEffector/AppliedVolts", motor.getMotorVoltage().getValueAsDouble());
     Logger.recordOutput("EndEffector/StatorCurrentAmps", statorCurrentAmps());
     Logger.recordOutput("EndEffector/Jammed", jammed);
-    // The standard name every group publishes, so one dashboard works with anyone's code.
-    SmartDashboard.putBoolean("Jammed", jammed);
+    JamIndicator.setJammed(jammed);
 
     updateConeIsClose();
 
