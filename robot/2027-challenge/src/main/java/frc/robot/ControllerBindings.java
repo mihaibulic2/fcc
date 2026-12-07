@@ -24,6 +24,10 @@ public class ControllerBindings {
     // MEDIUM: tap A = pull cone to the end and back off a hair, tap B = eject
     driver.a().onTrue(endEffector.seatCommand());
     driver.b().onTrue(endEffector.ejectCommand());
+
+    // HARD: hold RT = pull cone in, back it out if it is stuck. Release RT = eject
+    driver.rightTrigger().whileTrue(endEffector.intakeWithJamCheckCommand())
+        .onFalse(endEffector.ejectCommand());
   }
 
   public void setupOperatorBindings(CommandXboxController operator) {
