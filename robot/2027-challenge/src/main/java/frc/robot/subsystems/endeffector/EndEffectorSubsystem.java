@@ -157,11 +157,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // in a sensible order, since the dashboard sorts by name.
   // The letter in brackets is the keyboard key for that button in the simulator.
   private static final String HARDWARE = "[0] Hardware/";
-  private static final String EASY = "[1] Easy: hold X in, Y out/";
-  private static final String MEDIUM = "[2] Medium: tap A seat, B eject/";
-  private static final String CALIBRATE = "[3] Calibrate: hold LT (L)/";
-  private static final String HARD = "[4] Hard: hold RT (T), back out if stuck/";
-  private static final String HARDEST = "[5] Hardest: hold RB (R), start on tag/";
+  private static final String EASY = "[1] Easy: hold X = in, hold Y = out/";
+  private static final String MEDIUM = "[2] Medium: tap A = seat cone, tap B = eject/";
+  private static final String CALIBRATE = "[3] Calibrate: hold LT (L) = measure jam current/";
+  private static final String HARD = "[4] Hard: hold RT (T) = slow intake, eject if stuck/";
+  private static final String HARDEST = "[5] Hardest: hold RB (R) = intake once tag is close/";
 
   private final LoggedNetworkNumber rollerDiameterInches =
       input(HARDWARE + "1 RollerDiameterInches", ROLLER_DIAMETER_INCHES);
