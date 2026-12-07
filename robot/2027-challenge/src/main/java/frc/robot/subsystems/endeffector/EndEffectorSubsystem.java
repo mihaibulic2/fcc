@@ -63,14 +63,15 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // They go back to the starting values above whenever the robot code restarts.
   // The letter in front says which level first uses it: E = easy, M = medium, H = hard, H+ =
   // hardest.
-  private final LoggedNetworkNumber intakeVolts = input("E IntakeVolts", INTAKE_VOLTS);
-  private final LoggedNetworkNumber ejectVolts = input("E EjectVolts", EJECT_VOLTS);
+  // The number keeps them in a sensible order, since the dashboard sorts by name.
+  private final LoggedNetworkNumber intakeVolts = input("E1 IntakeVolts", INTAKE_VOLTS);
+  private final LoggedNetworkNumber ejectVolts = input("E2 EjectVolts", EJECT_VOLTS);
   private final LoggedNetworkNumber travelRollerTurns =
-      input("M TravelRollerTurns", TRAVEL_ROLLER_TURNS);
+      input("M1 TravelRollerTurns", TRAVEL_ROLLER_TURNS);
   private final LoggedNetworkNumber backOffRollerTurns =
-      input("M BackOffRollerTurns", BACK_OFF_ROLLER_TURNS);
-  private final LoggedNetworkNumber backOffVolts = input("M BackOffVolts", BACK_OFF_VOLTS);
-  private final LoggedNetworkNumber ejectSeconds = input("M EjectSeconds", EJECT_SECONDS);
+      input("M2 BackOffRollerTurns", BACK_OFF_ROLLER_TURNS);
+  private final LoggedNetworkNumber backOffVolts = input("M3 BackOffVolts", BACK_OFF_VOLTS);
+  private final LoggedNetworkNumber ejectSeconds = input("M4 EjectSeconds", EJECT_SECONDS);
 
   private static LoggedNetworkNumber input(String name, double startingValue) {
     return new LoggedNetworkNumber("/SmartDashboard/EndEffector/" + name, startingValue);
