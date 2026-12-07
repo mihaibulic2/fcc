@@ -152,29 +152,60 @@ public class EndEffectorSubsystem extends SubsystemBase {
     Logger.recordOutput("EndEffector/RollerRotations", rollerRotations);
 
     // Drawn at 1/10 speed, otherwise the spokes spin too fast to see which way they turn.
-    for (LoggedMechanismLigament2d spoke : spokes) {
-      spoke.setAngle(rollerRotations * 360.0 / 10.0);
+    for (int i = 0; i < spokes.length; i++) {
+      spokes[i].setAngle(spokeDirection[i] * rollerRotations * 360.0 / 10.0);
     }
     Logger.recordOutput("EndEffector/Mechanism", mechanism);
   }
 
-  // ---- 2D picture: side view, cone comes in from the right. Sizes are in meters. ----
-  private static final double PICTURE_WIDTH = 0.80;
-  private static final double PICTURE_HEIGHT = 0.40;
-  private static final double PICTURE_MID_Y = PICTURE_HEIGHT / 2;
-  /** Where the cone meets the rollers. */
-  private static final double PICTURE_MOUTH_X = 0.42;
+  // ---- 2D picture: side view, laid out like the real end effector. Sizes are in meters. ----
+  // The cone comes in from the lower right, tip first, heading up and to the left. One roller sits
+  // on the upper side of the cone and two on the lower side, and the two sides turn opposite ways.
+  private static final double PICTURE_WIDTH = 0.66;
+  private static final double PICTURE_HEIGHT = 0.72;
+  /** Direction the cone travels when it is pulled in, degrees (0 = right, 90 = up). */
+  private static final double IN_ANGLE_DEG = 122.6;
+  /** Where the cone's tip first meets the rollers. */
+  private static final double MOUTH_X = 0.36;
+  private static final double MOUTH_Y = 0.36;
   private static final double ROLLER_RADIUS = Units.inchesToMeters(1.0);
 
   private final LoggedMechanism2d mechanism = new LoggedMechanism2d(PICTURE_WIDTH, PICTURE_HEIGHT);
   private final LoggedMechanismLigament2d[] spokes = new LoggedMechanismLigament2d[3];
+  /** +1 for rollers that turn counter-clockwise on intake, -1 for clockwise. */
+  private final double[] spokeDirection = {-1, +1, -1};
+  /** Center of the lowest roller: straight below the middle one. It is there for cubes. */
+  private static final double[] CUBE_ROLLER_CENTER =
+      {picturePoint(0.03, 0.09)[0], picturePoint(0.03, 0.09)[1] - 0.075};
+  /** Center of the square bar the cube gets pressed against, below the lowest roller. */
+  private static final double[] SQUARE_BAR_CENTER =
+      {CUBE_ROLLER_CENTER[0], CUBE_ROLLER_CENTER[1] - 0.12};
+
+  /**
+   * A point "along" meters further in than the mouth and "across" meters to the cone's lower side.
+   */
+  private static double[] picturePoint(double along, double across) {
+    double in = Math.toRadians(IN_ANGLE_DEG);
+    return new double[] {MOUTH_X + along * Math.cos(in) - across * Math.sin(in),
+        MOUTH_Y + along * Math.sin(in) + across * Math.cos(in)};
+  }
 
   private void buildMechanism2d() {
-    double gap = 0.09; // roller centers sit this far above and below the cone's path
-    double[][] centers = {{PICTURE_MOUTH_X, PICTURE_MID_Y + gap}, // top roller
-        {PICTURE_MOUTH_X, PICTURE_MID_Y - gap}, // bottom roller
-        {PICTURE_MOUTH_X - 0.12, PICTURE_MID_Y + gap} // rear roller
+    double gap = 0.09; // roller centers sit this far to either side of the cone's path
+    double[][] centers = {picturePoint(0.02, -gap), // top roller: upper side of the cone
+        picturePoint(0.03, gap), // middle roller: lower side of the cone
+        CUBE_ROLLER_CENTER // lowest roller: for cubes
     };
+    // the square bar, drawn as a diamond like in the sketch
+    double barHalf = 0.018;
+    LoggedMechanismLigament2d bar =
+        mechanism.getRoot("SquareBar", SQUARE_BAR_CENTER[0], SQUARE_BAR_CENTER[1] - barHalf)
+            .append(new LoggedMechanismLigament2d("Bar0", barHalf * Math.sqrt(2), 45, 6,
+                new Color8Bit(150, 160, 175)));
+    for (int k = 1; k < 4; k++) {
+      bar = bar.append(new LoggedMechanismLigament2d("Bar" + k, barHalf * Math.sqrt(2), 90, 6,
+          new Color8Bit(150, 160, 175)));
+    }
     Color8Bit rimColor = new Color8Bit(150, 160, 175);
     Color8Bit spokeColor = new Color8Bit(255, 255, 255);
     int sides = 16;
@@ -195,15 +226,20 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }
   }
 
-  // ---- Simulation only: a pretend motor and a pretend cone, so this runs on a laptop ----
+  // ---- Simulation only: a pretend motor and a pretend game piece, so this runs on a laptop ----
   // None of this runs on the real robot.
-  /** How far the cone goes in before it hits the end, inches. */
-  private static final double SIM_END_DEPTH_INCHES = 12.8125; // one cone height
-  /** Roller is 2 in across, so one roller turn moves the cone this many inches. */
+  /** How far a cone goes in before it hits the end, inches (one cone height). */
+  private static final double SIM_CONE_END_DEPTH_INCHES = 12.8125;
+  /** How far a cube goes in before it is fully held, inches. */
+  private static final double SIM_CUBE_END_DEPTH_INCHES = 4.0;
+  /** Roller is 2 in across, so one roller turn moves the piece this many inches. */
   private static final double SIM_INCHES_PER_ROLLER_TURN = 2.0 * Math.PI;
 
-  private boolean simConePresent = false;
-  private double simConeDepthInches = 0.0; // 0 = just touching the rollers
+  private static final int NONE = 0;
+  private static final int CONE = 1;
+  private static final int CUBE = 2;
+  private int simPiece = NONE; // the c key steps through cone, cube, none
+  private double simDepthInches = 0.0; // 0 = just touching the rollers
   private double simLastRollerTurns = 0.0;
   private LoggedMechanismRoot2d simConeRoot;
 
@@ -223,49 +259,79 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   private void buildSimPicture() {
     // red line = the end the cone stops against
-    mechanism.getRoot("End", PICTURE_MOUTH_X - CONE_LENGTH, PICTURE_MID_Y - 0.10)
-        .append(new LoggedMechanismLigament2d("EndLine", 0.20, 90, 4, new Color8Bit(230, 40, 40)));
+    double[] end = picturePoint(Units.inchesToMeters(SIM_CONE_END_DEPTH_INCHES), 0.10);
+    mechanism.getRoot("End", end[0], end[1]).append(new LoggedMechanismLigament2d("EndLine", 0.20,
+        IN_ANGLE_DEG + 270, 4, new Color8Bit(230, 40, 40)));
     // orange outline = the cone, drawn only when one is present (lengths are 0 until then)
     Color8Bit orange = new Color8Bit(255, 150, 20);
-    simConeRoot = mechanism.getRoot("Cone", PICTURE_MOUTH_X, PICTURE_MID_Y + CONE_TIP_HALF);
-    simConePieces[0] = simConeRoot.append(new LoggedMechanismLigament2d("Tip", 0, -90, 5, orange));
+    simConeRoot = mechanism.getRoot("Cone", MOUTH_X, MOUTH_Y);
+    simConePieces[0] =
+        simConeRoot.append(new LoggedMechanismLigament2d("Tip", 0, IN_ANGLE_DEG + 90, 5, orange));
     simConePieces[1] = simConePieces[0]
         .append(new LoggedMechanismLigament2d("Bottom", 0, 90 - CONE_SLOPE_DEG, 5, orange));
     simConePieces[2] = simConePieces[1]
         .append(new LoggedMechanismLigament2d("Base", 0, 90 + CONE_SLOPE_DEG, 5, orange));
     simConePieces[3] = simConePieces[2]
         .append(new LoggedMechanismLigament2d("Top", 0, 90 + CONE_SLOPE_DEG, 5, orange));
-    simFootRoot = mechanism.getRoot("ConeFoot", PICTURE_MOUTH_X, PICTURE_MID_Y - CONE_FOOT_HALF);
-    simConePieces[4] = simFootRoot.append(new LoggedMechanismLigament2d("Foot", 0, 90, 8, orange));
+    simFootRoot = mechanism.getRoot("ConeFoot", MOUTH_X, MOUTH_Y);
+    simConePieces[4] =
+        simFootRoot.append(new LoggedMechanismLigament2d("Foot", 0, IN_ANGLE_DEG + 270, 8, orange));
+    // purple square = the cube, sucked in from the right between the lowest roller and the bar
+    Color8Bit purple = new Color8Bit(160, 90, 255);
+    simCubeRoot = mechanism.getRoot("Cube", 0, 0);
+    simCubeSides[0] = simCubeRoot.append(new LoggedMechanismLigament2d("Cube0", 0, 0, 5, purple));
+    for (int k = 1; k < 4; k++) {
+      simCubeSides[k] =
+          simCubeSides[k - 1].append(new LoggedMechanismLigament2d("Cube" + k, 0, 90, 5, purple));
+    }
   }
 
-  private void updateSimCone() {
-    // 'c' key (keyboard joystick on slot 5, button 1) puts a cone against the rollers
+  /** Cube is drawn squished to this size, meters. */
+  private static final double CUBE_DRAWN_SIZE = 0.12;
+
+  private LoggedMechanismRoot2d simCubeRoot;
+  private final LoggedMechanismLigament2d[] simCubeSides = new LoggedMechanismLigament2d[4];
+
+  private void updateSimPiece() {
+    // c key (keyboard joystick on slot 5, button 1) steps through: cone, cube, nothing
     if (DriverStation.isJoystickConnected(5) && DriverStation.getStickButtonPressed(5, 1)) {
-      simConePresent = true;
-      simConeDepthInches = 0.0;
+      simPiece = (simPiece + 1) % 3;
+      simDepthInches = 0.0;
     }
     double turns = motorSim.getAngularPositionRotations();
     double deltaTurns = turns - simLastRollerTurns;
     simLastRollerTurns = turns;
-    if (simConePresent) {
-      simConeDepthInches += deltaTurns * SIM_INCHES_PER_ROLLER_TURN;
-      if (simConeDepthInches > SIM_END_DEPTH_INCHES) {
-        simConeDepthInches = SIM_END_DEPTH_INCHES; // at the end: rollers slip, cone stays
+    double endDepth = simPiece == CUBE ? SIM_CUBE_END_DEPTH_INCHES : SIM_CONE_END_DEPTH_INCHES;
+    if (simPiece != NONE) {
+      simDepthInches += deltaTurns * SIM_INCHES_PER_ROLLER_TURN;
+      if (simDepthInches > endDepth) {
+        simDepthInches = endDepth; // at the end: rollers slip, piece stays
       }
-      if (simConeDepthInches < -0.5) {
-        simConePresent = false; // pushed back out past the rollers: gone
+      if (simDepthInches < -0.5) {
+        simPiece = NONE; // pushed back out past the rollers: gone
       }
     }
-    double tipX = PICTURE_MOUTH_X - Units.inchesToMeters(simConeDepthInches);
-    simConeRoot.setPosition(tipX, PICTURE_MID_Y + CONE_TIP_HALF);
-    simFootRoot.setPosition(tipX + CONE_LENGTH, PICTURE_MID_Y - CONE_FOOT_HALF);
+    double depth = Units.inchesToMeters(simDepthInches);
+
+    double[] tipCorner = picturePoint(depth, -CONE_TIP_HALF);
+    double[] footCorner = picturePoint(depth - CONE_LENGTH, CONE_FOOT_HALF);
+    simConeRoot.setPosition(tipCorner[0], tipCorner[1]);
+    simFootRoot.setPosition(footCorner[0], footCorner[1]);
     for (int i = 0; i < simConePieces.length; i++) {
-      simConePieces[i].setLength(simConePresent ? CONE_PIECE_LENGTHS[i] : 0.0);
+      simConePieces[i].setLength(simPiece == CONE ? CONE_PIECE_LENGTHS[i] : 0.0);
     }
-    Logger.recordOutput("EndEffector/Sim/ConePresent", simConePresent);
-    Logger.recordOutput("EndEffector/Sim/ConeGapToEndInches",
-        simConePresent ? SIM_END_DEPTH_INCHES - simConeDepthInches : -1.0);
+
+    // cube: its left edge starts just right of the lowest roller and moves left as it is pulled in
+    double cubeMidY = (CUBE_ROLLER_CENTER[1] + SQUARE_BAR_CENTER[1]) / 2;
+    simCubeRoot.setPosition(CUBE_ROLLER_CENTER[0] + 0.02 - depth, cubeMidY - CUBE_DRAWN_SIZE / 2);
+    for (LoggedMechanismLigament2d side : simCubeSides) {
+      side.setLength(simPiece == CUBE ? CUBE_DRAWN_SIZE : 0.0);
+    }
+
+    Logger.recordOutput("EndEffector/Sim/Piece",
+        simPiece == CONE ? "cone" : simPiece == CUBE ? "cube" : "none");
+    Logger.recordOutput("EndEffector/Sim/GapToEndInches",
+        simPiece == NONE ? -1.0 : endDepth - simDepthInches);
   }
 
   private final DCMotorSim motorSim =
@@ -280,6 +346,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
     motorSim.update(0.02);
     simState.setRawRotorPosition(motorSim.getAngularPositionRotations() * GEAR_RATIO);
     simState.setRotorVelocity(motorSim.getAngularVelocityRPM() / 60.0 * GEAR_RATIO);
-    updateSimCone();
+    updateSimPiece();
   }
 }
