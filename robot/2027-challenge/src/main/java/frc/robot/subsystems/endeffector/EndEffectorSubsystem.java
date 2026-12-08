@@ -47,7 +47,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /** Motor turns per roller turn: 12T pulley on the motor, 30T on the roller. */
   private static final double GEAR_RATIO = 30.0 / 12.0;
   /** Flip this if "in" spins the rollers the wrong way. Not on the dashboard: change it here. */
-  private static final boolean MOTOR_INVERTED = false;
+  private static final boolean MOTOR_INVERTED = true;
   /** Max motor current, amps. Not on the dashboard: change it here. */
   private static final double STATOR_CURRENT_LIMIT_AMPS = 40.0;
 
@@ -223,8 +223,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
     TalonFXConfiguration config = new TalonFXConfiguration();
     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
+    // The flip is for the real motor only. The simulator's pretend motor always pulls the cone in
+    // on positive volts, so flipping it there would run it backwards.
+    boolean inverted = MOTOR_INVERTED && RobotBase.isReal();
     config.MotorOutput.Inverted =
-        MOTOR_INVERTED ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
+        inverted ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
     config.CurrentLimits.StatorCurrentLimit = STATOR_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.StatorCurrentLimitEnable = true;
     motor.getConfigurator().apply(config);
