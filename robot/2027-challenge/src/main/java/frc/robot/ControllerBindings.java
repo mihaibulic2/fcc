@@ -28,14 +28,14 @@ public class ControllerBindings {
     // HARD: hold RT = pull in a cone that starts on the rollers, back it out if it is stuck.
     // Release RT = eject
     driver.rightTrigger().whileTrue(endEffector.intakeWithJamCheckCommand())
-        .onFalse(endEffector.ejectCommand());
+        .onFalse(endEffector.slowEjectCommand());
 
-    // HARDEST: hold RB = rollers start once AprilTag 31 says the cone is close, then pull it to
+    // HARDEST: hold RB = rollers start once AprilTag 23 says the cone is close, then pull it to
     // the end. Release RB = eject, if the rollers ran
     driver.rightBumper().whileTrue(endEffector.intakeWhenTagCloseCommand())
         .onFalse(endEffector.ejectIfTagIntakeRanCommand());
 
-    // Not a scoring mode: hold LT = measure the currents that RT needs
+    // Not a scoring mode: hold LT = measure the currents and the travel that RT needs
     driver.leftTrigger().whileTrue(endEffector.calibrateCommand());
   }
 

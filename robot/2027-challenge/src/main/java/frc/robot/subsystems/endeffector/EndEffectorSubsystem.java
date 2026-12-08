@@ -1,5 +1,6 @@
 package frc.robot.subsystems.endeffector;
 
+import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
@@ -10,12 +11,15 @@ import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj.util.Color8Bit;
 import static edu.wpi.first.wpilibj2.command.Commands.either;
 import static edu.wpi.first.wpilibj2.command.Commands.none;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.ChallengeConstants;
 import frc.robot.ChallengeSim;
 import frc.robot.JamIndicator;
 import frc.robot.RobotMap;
@@ -23,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -33,8 +38,8 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
  * <p>
  * EASY: hold X in, hold Y out. MEDIUM: tap A pulls the cone to the end and backs off a hair, tap B
  * ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it out if it gets
- * stuck. HARDEST: hold RB, and the rollers only start once AprilTag 31 says the cone is close. LT
- * is not a scoring mode: it measures the currents that RT needs.
+ * stuck. HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone is close. LT
+ * is not a scoring mode: it measures the currents and the distance that RT needs.
  */
 public class EndEffectorSubsystem extends SubsystemBase {
   // ---- Numbers to tweak on the real setup ----
@@ -42,47 +47,50 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // ones that are not say so.
 
   // The hardware
-  /** Roller diameter, inches. One roller turn moves the cone pi times this far. */
-  private static final double ROLLER_DIAMETER_INCHES = 2.0;
-  /** Motor turns per roller turn: 12T pulley on the motor, 30T on the roller. */
-  private static final double GEAR_RATIO = 30.0 / 12.0;
+  // The roller size, the gear ratio, the tag number and the Limelight's name are in
+  // ChallengeConstants.java, shared with the simulator.
   /** Flip this if "in" spins the rollers the wrong way. Not on the dashboard: change it here. */
   private static final boolean MOTOR_INVERTED = true;
   /** Max motor current, amps. Not on the dashboard: change it here. */
   private static final double STATOR_CURRENT_LIMIT_AMPS = 40.0;
 
-  // Hold X / hold Y
-  /** Volts sent to the motor while intaking (positive = cone in). */
-  private static final double INTAKE_VOLTS = 6.0;
-  /** Volts sent to the motor while ejecting. */
-  private static final double EJECT_VOLTS = -6.0;
+  // Hold X / hold Y: a gentle speed, for a first try of an end effector.
+  // A cube goes the opposite way to a cone, so for a cube hold Y pulls it in and hold X pushes it
+  // out.
+  /** Volts for hold X (positive = cone in). Hold Y runs at minus this. */
+  private static final double EASY_VOLTS = 3.0;
 
-  // Tap A (seat the cone)
+  // Tap A (seat the cone) and hold RB
+  /**
+   * Volts sent to the motor while intaking. Their ejects (tap B, letting go of RB) use minus this.
+   */
+  private static final double INTAKE_VOLTS = 6.0;
   /**
    * The cone is at the end when the motor current reaches this, amps. A cone that hits the end
-   * stops the rollers, and a stopped motor pulls all the current it is allowed, so this starts at
-   * the current limit.
+   * stops the rollers, and a stopped motor pulls all the current it is allowed. It is set a little
+   * under the current limit because on the real end effector the current sometimes settles just
+   * below the limit and never reaches it.
    */
-  private static final double CONE_AT_END_CURRENT_AMPS = STATOR_CURRENT_LIMIT_AMPS;
+  private static final double CONE_AT_END_CURRENT_AMPS = 35.0;
   /** How far to back off after reaching the end, inches, so the cone sits just short of it. */
-  private static final double BACK_OFF_INCHES = 0.3;
+  private static final double BACK_OFF_INCHES = 0.0;
   /** Volts used for the small back-off move (negative = out). */
-  private static final double BACK_OFF_VOLTS = -1.0;
+  private static final double BACK_OFF_VOLTS = -0.5;
 
-  // Tap B (eject)
+  // Ejecting (tap B, a stuck cone, letting go of RT or RB)
   /** How long the rollers run out for a full eject, seconds. */
   private static final double EJECT_SECONDS = 1.0;
 
   // Hold LT (calibrate) and hold RT (pull in, back out if the cone is stuck). Both run slowly, so
   // there is time to look at the current while the cone is still on its way in.
-  /** Volts sent to the motor in these two modes. */
+  /** Volts sent to the motor in these two modes. RT's ejects use minus this. */
   private static final double SLOW_INTAKE_VOLTS = 1.5;
   /** The current is not looked at for this long after the rollers start, seconds. 0 = no wait. */
   private static final double IGNORE_SECONDS = 0.1;
   /** Motor current while a cone is being pulled in normally, amps. Hold LT measures it. */
-  private static final double STEADY_CURRENT_AMPS = 3.0;
+  private static final double STEADY_CURRENT_AMPS = 13.3;
   /** Motor current with a cone stuck, amps. Hold LT measures it. */
-  private static final double JAM_CURRENT_AMPS = 30.0;
+  private static final double JAM_CURRENT_AMPS = 40.3;
   /** The cone counts as stuck this far of the way from the steady current to the jam current. */
   private static final double JAM_THRESHOLD_PERCENT = 85.0;
   /** Hold LT takes the steady current from this long before the jam began, seconds. */
@@ -90,10 +98,10 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   // Hold RT
   /**
-   * How far the rollers move a cone from the mouth to the end, inches. A cone is 12.8125 in tall;
-   * rounded up a little.
+   * How far the rollers turn to take a cone from sitting on the rollers to the end, inches. Hold LT
+   * measures it.
    */
-  private static final double TRAVEL_INCHES = 13.2;
+  private static final double TRAVEL_INCHES = 8.0;
   /** Getting within this much of TRAVEL_INCHES counts as "the cone made it", inches. */
   private static final double CLOSE_ENOUGH_INCHES = 0.6;
   /**
@@ -102,9 +110,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
    */
   private static final double JAM_READINGS_IN_A_ROW = 2;
 
-  // Hold RB (rollers only start once AprilTag 31 is close enough)
+  // Hold RB (rollers only start once AprilTag 23 is close enough)
   /**
-   * Rollers start when the Limelight sees tag 31 closer than this, inches from the camera. Set it
+   * Rollers start when the Limelight sees tag 23 closer than this, inches from the camera. Set it
    * on the real setup: put the cone where the rollers should start and press SetStartPointHere.
    */
   private static final double START_TAG_DISTANCE_INCHES = 22.0;
@@ -112,8 +120,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final double STOP_EXTRA_INCHES = 1.0;
   /** The tag has to say "start" (or "stop") this many readings in a row before we believe it. */
   private static final double TAG_READINGS_IN_A_ROW = 3;
-  /** The AprilTag taped to the cone. */
-  private static final int CONE_TAG_ID = 31;
 
   private final TalonFX motor;
 
@@ -152,41 +158,39 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // They sit in one folder per mode. The numbers are only there to keep the folders and the inputs
   // in a sensible order, since the dashboard sorts by name.
   // The letter in brackets is the keyboard key for that button in the simulator.
-  private static final String HARDWARE = "[0] Hardware/";
   private static final String EASY = "[1] Easy: hold X = in, hold Y = out/";
   private static final String MEDIUM = "[2] Medium: tap A = seat cone, tap B = eject/";
-  private static final String CALIBRATE = "[3] Calibrate: hold LT (L) = measure jam current/";
-  private static final String HARD = "[4] Hard: hold RT (T) = slow intake, eject if stuck/";
+  private static final String CALIBRATE =
+      "[3] Calibrate: hold LT (L) = measure currents and travel/";
+  private static final String HARD = "[4] Hard: hold RT (T) = slow intake, eject if jammed/";
   private static final String HARDEST = "[5] Hardest: hold RB (R) = intake once tag is close/";
 
-  private final LoggedNetworkNumber rollerDiameterInches =
-      input(HARDWARE + "1 RollerDiameterInches", ROLLER_DIAMETER_INCHES);
-  private final LoggedNetworkNumber gearRatio = input(HARDWARE + "2 GearRatio", GEAR_RATIO);
+  private final LoggedNetworkNumber easyVolts = input(EASY + "1 EasyVolts", EASY_VOLTS);
 
-  private final LoggedNetworkNumber intakeVolts = input(EASY + "1 IntakeVolts", INTAKE_VOLTS);
-  private final LoggedNetworkNumber ejectVolts = input(EASY + "2 EjectVolts", EJECT_VOLTS);
-
+  private final LoggedNetworkNumber intakeVolts = input(MEDIUM + "1 IntakeVolts", INTAKE_VOLTS);
   private final LoggedNetworkNumber coneAtEndCurrentAmps =
-      input(MEDIUM + "1 ConeAtEndCurrentAmps", CONE_AT_END_CURRENT_AMPS);
+      input(MEDIUM + "2 ConeAtEndCurrentAmps", CONE_AT_END_CURRENT_AMPS);
   private final LoggedNetworkNumber backOffInches =
-      input(MEDIUM + "2 BackOffInches", BACK_OFF_INCHES);
-  private final LoggedNetworkNumber backOffVolts = input(MEDIUM + "3 BackOffVolts", BACK_OFF_VOLTS);
-  private final LoggedNetworkNumber ejectSeconds = input(MEDIUM + "4 EjectSeconds", EJECT_SECONDS);
+      input(MEDIUM + "3 BackOffInches", BACK_OFF_INCHES);
+  private final LoggedNetworkNumber backOffVolts = input(MEDIUM + "4 BackOffVolts", BACK_OFF_VOLTS);
+  private final LoggedNetworkNumber ejectSeconds = input(MEDIUM + "5 EjectSeconds", EJECT_SECONDS);
 
   private final LoggedNetworkNumber slowIntakeVolts =
       input(CALIBRATE + "1 SlowIntakeVolts", SLOW_INTAKE_VOLTS);
   private final LoggedNetworkNumber ignoreSeconds =
       input(CALIBRATE + "2 IgnoreSeconds", IGNORE_SECONDS);
-  private final LoggedNetworkNumber steadyCurrentAmps =
-      input(CALIBRATE + "3 SteadyCurrentAmps", STEADY_CURRENT_AMPS);
-  private final LoggedNetworkNumber jamCurrentAmps =
-      input(CALIBRATE + "4 JamCurrentAmps", JAM_CURRENT_AMPS);
-  private final LoggedNetworkNumber jamThresholdPercent =
-      input(CALIBRATE + "5 JamThresholdPercent", JAM_THRESHOLD_PERCENT);
   private final LoggedNetworkNumber steadyLookBackSeconds =
-      input(CALIBRATE + "6 SteadyLookBackSeconds", STEADY_LOOK_BACK_SECONDS);
+      input(CALIBRATE + "3 SteadyLookBackSeconds", STEADY_LOOK_BACK_SECONDS);
+  // "(measured)" = hold LT writes it. You can still type over it.
+  private final LoggedNetworkNumber steadyCurrentAmps =
+      input(CALIBRATE + "4 SteadyCurrentAmps (measured)", STEADY_CURRENT_AMPS);
+  private final LoggedNetworkNumber jamCurrentAmps =
+      input(CALIBRATE + "5 JamCurrentAmps (measured)", JAM_CURRENT_AMPS);
+  private final LoggedNetworkNumber travelInches =
+      input(CALIBRATE + "6 TravelInches (measured)", TRAVEL_INCHES);
 
-  private final LoggedNetworkNumber travelInches = input(HARD + "1 TravelInches", TRAVEL_INCHES);
+  private final LoggedNetworkNumber jamThresholdPercent =
+      input(HARD + "1 JamThresholdPercent", JAM_THRESHOLD_PERCENT);
   private final LoggedNetworkNumber closeEnoughInches =
       input(HARD + "2 CloseEnoughInches", CLOSE_ENOUGH_INCHES);
   private final LoggedNetworkNumber jamReadingsInARow =
@@ -223,14 +227,18 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
     TalonFXConfiguration config = new TalonFXConfiguration();
     config.MotorOutput.NeutralMode = NeutralModeValue.Brake;
-    // The flip is for the real motor only. The simulator's pretend motor always pulls the cone in
-    // on positive volts, so flipping it there would run it backwards.
-    boolean inverted = MOTOR_INVERTED && RobotBase.isReal();
     config.MotorOutput.Inverted =
-        inverted ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
+        MOTOR_INVERTED ? InvertedValue.Clockwise_Positive : InvertedValue.CounterClockwise_Positive;
     config.CurrentLimits.StatorCurrentLimit = STATOR_CURRENT_LIMIT_AMPS;
     config.CurrentLimits.StatorCurrentLimitEnable = true;
-    motor.getConfigurator().apply(config);
+    // If the motor does not take these settings it keeps its old ones: maybe no brake, no current
+    // limit, and the wrong direction. So say so.
+    StatusCode settingsResult = motor.getConfigurator().apply(config);
+    SmartDashboard.putBoolean("EndEffector/MotorSettingsOk", settingsResult.isOK());
+    if (!settingsResult.isOK()) {
+      DriverStation.reportWarning("EndEffector: the motor did not accept its settings ("
+          + settingsResult + "). Restart the robot code.", false);
+    }
 
     // draws the rollers, and in the simulator pretends to be the hardware (see ChallengeSim.java)
     ChallengeSim.attach(motor);
@@ -238,18 +246,19 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /** Hold-to-run: rollers pull the cone in while this command runs, stop when it ends. */
   public Command runInCommand() {
-    return runEnd(() -> motor.setVoltage(intakeVolts.get()), motor::stopMotor).withName("RunIn");
+    return runEnd(() -> motor.setVoltage(easyVolts.get()), motor::stopMotor).withName("RunIn");
   }
 
   /** Hold-to-run: rollers push the cone out while this command runs, stop when it ends. */
   public Command runOutCommand() {
-    return runEnd(() -> motor.setVoltage(ejectVolts.get()), motor::stopMotor).withName("RunOut");
+    return runEnd(() -> motor.setVoltage(-easyVolts.get()), motor::stopMotor).withName("RunOut");
   }
 
   /** Tap-to-run: pull the cone in until it hits the end, then back off a hair and stop. */
   public Command seatCommand() {
     return run(() -> motor.setVoltage(intakeVolts.get())).until(this::coneAtEnd)
-        .andThen(backOffCommand()).finallyDo(motor::stopMotor).withName("Seat");
+        .andThen(runOnce(this::noteSeatStopped)).andThen(backOffCommand())
+        .finallyDo(motor::stopMotor).withName("Seat");
   }
 
   /** True when the motor current says the cone has hit the end and stopped the rollers. */
@@ -274,13 +283,23 @@ public class EndEffectorSubsystem extends SubsystemBase {
         .finallyDo(motor::stopMotor);
   }
 
-  /** Tap-to-run: rollers run out for EjectSeconds, then stop. */
+  /** Tap-to-run: rollers run out for EjectSeconds at the speed tap A and hold RB pull in. */
   public Command ejectCommand() {
+    return ejectCommand(intakeVolts::get).withName("Eject");
+  }
+
+  /** The same, at the slow speed hold RT pulls in. */
+  public Command slowEjectCommand() {
+    return ejectCommand(slowIntakeVolts::get).withName("SlowEject");
+  }
+
+  /** Rollers run out for EjectSeconds, as fast as they would run in at intakeVolts, then stop. */
+  private Command ejectCommand(DoubleSupplier intakeVolts) {
     double[] startSeconds = new double[1];
     return runOnce(() -> startSeconds[0] = Timer.getFPGATimestamp())
-        .andThen(run(() -> motor.setVoltage(ejectVolts.get()))
+        .andThen(run(() -> motor.setVoltage(-intakeVolts.getAsDouble()))
             .until(() -> Timer.getFPGATimestamp() - startSeconds[0] >= ejectSeconds.get()))
-        .finallyDo(motor::stopMotor).withName("Eject");
+        .finallyDo(motor::stopMotor);
   }
 
   /**
@@ -310,7 +329,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
       }
     }).until(() -> wentWholeWay.getAsBoolean() || highReadings[0] >= jamReadingsInARow.get()))
         .andThen(runOnce(() -> jammed = !wentWholeWay.getAsBoolean()))
-        .andThen(either(ejectCommand(), backOffCommand(), () -> jammed))
+        .andThen(either(slowEjectCommand(), backOffCommand(), () -> jammed))
         .andThen(run(motor::stopMotor)) // wait here until the button is let go
         .finallyDo(() -> {
           motor.stopMotor();
@@ -325,23 +344,29 @@ public class EndEffectorSubsystem extends SubsystemBase {
   }
 
   /**
-   * Hold-to-run: measures SteadyCurrentAmps and JamCurrentAmps. Hold the button, feed a cone in
-   * until it is stuck, keep holding a moment, then let go.
+   * Hold-to-run: measures SteadyCurrentAmps, JamCurrentAmps and TravelInches. Put a cone on the
+   * rollers the way it starts for hold RT, hold the button until the cone is against the end, keep
+   * holding a moment, then let go.
    */
   public Command calibrateCommand() {
     List<Double> readings = new ArrayList<>();
+    List<Double> inchesAtReading = new ArrayList<>();
     double[] startSeconds = new double[1];
+    double[] startInches = new double[1];
     return runOnce(() -> {
       readings.clear();
+      inchesAtReading.clear();
       startSeconds[0] = Timer.getFPGATimestamp();
+      startInches[0] = rollerInches();
     }).andThen(run(() -> {
       motor.setVoltage(slowIntakeVolts.get());
       if (Timer.getFPGATimestamp() - startSeconds[0] >= ignoreSeconds.get()) {
         readings.add(statorCurrentAmps());
+        inchesAtReading.add(rollerInches() - startInches[0]);
       }
     })).finallyDo(() -> {
       motor.stopMotor();
-      storeCalibration(readings);
+      storeCalibration(readings, inchesAtReading);
     }).withName("Calibrate");
   }
 
@@ -351,16 +376,19 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final int READINGS_TO_AVERAGE = 4;
 
   /**
-   * Works out the steady and jam currents from one calibration hold and stores them.
+   * Works out the steady current, the jam current and the travel from one calibration hold and
+   * stores them.
    *
    * <p>
    * This is more work than a normal robot needs: with one mechanism you would look at a graph once
-   * and type the two numbers in. It is here because this code has to run on many end effectors in
-   * one evening, so finding the numbers has to take a few seconds each time.
+   * and type the numbers in. It is here because this code has to run on many end effectors in one
+   * evening, so finding the numbers has to take a few seconds each time.
    *
    * @param readings the motor current once per loop for the whole hold, oldest first
+   * @param inchesAtReading how far the rollers had turned since the start of the hold, at each of
+   *        those readings
    */
-  private void storeCalibration(List<Double> readings) {
+  private void storeCalibration(List<Double> readings, List<Double> inchesAtReading) {
     int count = readings.size();
     if (count < JAM_WINDOW_READINGS) {
       return; // let go too soon to learn anything
@@ -388,6 +416,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
     steadyCurrentAmps.set(steady);
     jamCurrentAmps.set(jam);
+    // Travel: how far the rollers had turned when the jam began. That is the cone reaching the end.
+    travelInches.set(inchesAtReading.get(Math.min(lastBeforeJam + 1, count - 1)));
   }
 
   private static double average(List<Double> values) {
@@ -485,14 +515,28 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }
   }
 
-  // ---- Limelight: all we use is "do you see tag 31" and "how far away is it" ----
+  // ---- Limelight: all we use is "do you see tag 23" and "how far away is it" ----
   private final NetworkTable limelight =
-      NetworkTableInstance.getDefault().getTable(RobotMap.LIMELIGHT_NAME);
+      NetworkTableInstance.getDefault().getTable(ChallengeConstants.LIMELIGHT_NAME);
+
+  /** The Limelight counts up in "hb" for as long as it is running. */
+  private double lastLimelightHeartbeat = -1;
+  private double lastLimelightHeartbeatSeconds = Double.NEGATIVE_INFINITY;
+
+  /** True if the Limelight has counted up in the last half second, so it is on and connected. */
+  private boolean limelightConnected() {
+    double heartbeat = limelight.getEntry("hb").getDouble(-1);
+    if (heartbeat != lastLimelightHeartbeat) {
+      lastLimelightHeartbeat = heartbeat;
+      lastLimelightHeartbeatSeconds = Timer.getFPGATimestamp();
+    }
+    return Timer.getFPGATimestamp() - lastLimelightHeartbeatSeconds < 0.5;
+  }
 
   /** True if the Limelight currently sees the cone's tag. */
   private boolean tagVisible() {
     return limelight.getEntry("tv").getDouble(0) == 1
-        && limelight.getEntry("tid").getDouble(-1) == CONE_TAG_ID;
+        && limelight.getEntry("tid").getDouble(-1) == ChallengeConstants.CONE_TAG_ID;
   }
 
   /** Straight-line distance from the camera to the tag, inches. Only meaningful if tagVisible(). */
@@ -502,6 +546,39 @@ public class EndEffectorSubsystem extends SubsystemBase {
     double[] pose = limelight.getEntry("targetpose_cameraspace").getDoubleArray(new double[6]);
     return Units
         .metersToInches(Math.sqrt(pose[0] * pose[0] + pose[1] * pose[1] + pose[2] * pose[2]));
+  }
+
+  // Numbers from the last tap A, for the dashboard: what the current was when the rollers were
+  // told to stop, and how far the rollers turned back in the two seconds after that.
+  private static final String LAST_TAP_A = "[6] Last tap A/";
+  private double seatStopSeconds = Double.NEGATIVE_INFINITY;
+  private double seatStopInches = 0.0;
+  private double seatStopAmps = 0.0;
+  private double seatRolledBackInches = 0.0;
+
+  private void noteSeatStopped() {
+    seatStopSeconds = Timer.getFPGATimestamp();
+    seatStopInches = rollerInches();
+    seatStopAmps = statorCurrentAmps();
+    seatRolledBackInches = 0.0;
+  }
+
+  // Three lights for the simulator window, made the same way as the JAMMED light: each is an empty
+  // picture that is only there for its background color. Elastic shows the same three as boxes.
+  private static final Color8Bit LIGHT_GREEN = new Color8Bit(30, 200, 60);
+  private static final Color8Bit LIGHT_RED = new Color8Bit(230, 30, 30);
+  private static final Color8Bit LIGHT_OFF = new Color8Bit(30, 30, 30);
+  /** Green while the Limelight is connected, red while it is not. */
+  private final Mechanism2d limelightLight = light("LimelightConnectedLight");
+  /** Green while the Limelight sees the cone's tag. */
+  private final Mechanism2d tagSeenLight = light("TagSeenLight");
+  /** Green while the tag says the cone is at the mouth (what hold RB waits for). */
+  private final Mechanism2d coneAtMouthLight = light("ConeAtMouthLight");
+
+  private static Mechanism2d light(String name) {
+    Mechanism2d light = new Mechanism2d(1, 1);
+    SmartDashboard.putData(name, light);
+    return light;
   }
 
   /** True from the moment a stuck cone is detected until RT is let go. */
@@ -514,14 +591,30 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /** How far the rollers have turned since the motor powered on, in inches of cone travel. */
   private double rollerInches() {
-    double rollerTurns = motor.getPosition().getValueAsDouble() / gearRatio.get();
-    return rollerTurns * Math.PI * rollerDiameterInches.get();
+    double rollerTurns = motor.getPosition().getValueAsDouble() / ChallengeConstants.GEAR_RATIO;
+    return rollerTurns * Math.PI * ChallengeConstants.ROLLER_DIAMETER_INCHES;
   }
 
   @Override
   public void periodic() {
     Command current = getCurrentCommand();
-    Logger.recordOutput("EndEffector/Command", current == null ? "none" : current.getName());
+    String commandName = current == null ? "none" : current.getName();
+    Logger.recordOutput("EndEffector/Command", commandName);
+    SmartDashboard.putString("EndEffector/Command", commandName);
+    boolean limelightIsConnected = limelightConnected();
+    SmartDashboard.putBoolean("EndEffector/LimelightConnected", limelightIsConnected);
+    limelightLight.setBackgroundColor(limelightIsConnected ? LIGHT_GREEN : LIGHT_RED);
+    boolean anotherCommandRunning = current != null && !commandName.equals("Seat");
+    if (anotherCommandRunning) {
+      seatStopSeconds = Double.NEGATIVE_INFINITY; // the rollers are being driven again: stop
+                                                  // looking
+    }
+    if (Timer.getFPGATimestamp() - seatStopSeconds < 2.0) {
+      seatRolledBackInches = Math.max(seatRolledBackInches, seatStopInches - rollerInches());
+    }
+    SmartDashboard.putNumber("EndEffector/" + LAST_TAP_A + "1 AmpsWhenStopped", seatStopAmps);
+    SmartDashboard.putNumber("EndEffector/" + LAST_TAP_A + "2 RollersTurnedBackInches",
+        seatRolledBackInches);
     Logger.recordOutput("EndEffector/AppliedVolts", motor.getMotorVoltage().getValueAsDouble());
     Logger.recordOutput("EndEffector/StatorCurrentAmps", statorCurrentAmps());
     Logger.recordOutput("EndEffector/Jammed", jammed);
@@ -532,10 +625,13 @@ public class EndEffectorSubsystem extends SubsystemBase {
     // tag readouts, next to the Hardest inputs on the dashboard
     boolean seesTag = tagVisible();
     double tagDistance = seesTag ? tagDistanceInches() : -1.0;
-    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "5 TagVisible", seesTag);
-    SmartDashboard.putNumber("EndEffector/" + HARDEST + "6 TagDistanceInches (-1 = no tag)",
-        tagDistance);
-    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "7 ConeIsClose", coneIsClose.get());
+    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "5 TagVisible (computed)", seesTag);
+    SmartDashboard.putNumber(
+        "EndEffector/" + HARDEST + "6 TagDistanceInches (computed, -1 = no tag)", tagDistance);
+    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "7 ConeIsClose (computed)",
+        coneIsClose.get());
+    tagSeenLight.setBackgroundColor(seesTag ? LIGHT_GREEN : LIGHT_OFF);
+    coneAtMouthLight.setBackgroundColor(coneIsClose.get() ? LIGHT_GREEN : LIGHT_OFF);
     if (setStartPointHere.get()) {
       if (seesTag) {
         startTagDistanceInches.set(tagDistance);
@@ -547,6 +643,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     // flat lines to graph the current against
     Logger.recordOutput("EndEffector/ConeAtEndCurrentAmps", coneAtEndCurrentAmps.get());
     Logger.recordOutput("EndEffector/JamThresholdAmps", jamThresholdAmps());
-    SmartDashboard.putNumber("EndEffector/" + CALIBRATE + "7 JamThresholdAmps", jamThresholdAmps());
+    SmartDashboard.putNumber("EndEffector/" + HARD + "4 JamThresholdAmps (computed)",
+        jamThresholdAmps());
   }
 }

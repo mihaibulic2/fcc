@@ -20,7 +20,4 @@ public final class RobotMap {
    * code starts, so this is only used if that search finds nothing.
    */
   public static final int END_EFFECTOR_MOTOR_CAN_ID = 1;
-
-  /** Name of the Limelight, as set in its own settings page. */
-  public static final String LIMELIGHT_NAME = "limelight";
 }

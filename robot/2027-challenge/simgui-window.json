@@ -25,28 +25,43 @@
   "Window": {
     "###/AdvantageKit/RealOutputs/EndEffector/Mechanism": {
       "Collapsed": "0",
-      "Pos": "240,25",
-      "Size": "380,468"
+      "Pos": "114,30",
+      "Size": "511,468"
+    },
+    "###/SmartDashboard/ConeAtMouthLight": {
+      "Collapsed": "0",
+      "Pos": "269,504",
+      "Size": "271,217"
     },
     "###/SmartDashboard/JammedLight": {
       "Collapsed": "0",
-      "Pos": "241,502",
-      "Size": "379,203"
+      "Pos": "4,503",
+      "Size": "240,219"
+    },
+    "###/SmartDashboard/LimelightConnectedLight": {
+      "Collapsed": "0",
+      "Pos": "425,504",
+      "Size": "327,216"
+    },
+    "###/SmartDashboard/TagSeenLight": {
+      "Collapsed": "0",
+      "Pos": "129,503",
+      "Size": "246,217"
     },
     "###FMS": {
       "Collapsed": "0",
-      "Pos": "5,555",
+      "Pos": "8,798",
       "Size": "175,184"
     },
     "###Joysticks": {
       "Collapsed": "0",
-      "Pos": "245,746",
+      "Pos": "225,727",
       "Size": "796,166"
     },
     "###NetworkTables": {
       "Collapsed": "0",
-      "Pos": "630,25",
-      "Size": "640,672"
+      "Pos": "630,32",
+      "Size": "640,691"
     },
     "###NetworkTables Info": {
       "Collapsed": "1",
@@ -59,14 +74,14 @@
       "Size": "380,60"
     },
     "###System Joysticks": {
-      "Collapsed": "0",
+      "Collapsed": "1",
       "Pos": "5,328",
       "Size": "192,218"
     },
     "###Timing": {
-      "Collapsed": "0",
+      "Collapsed": "1",
       "Pos": "5,146",
-      "Size": "223,173"
+      "Size": "223,196"
     },
     "Debug##Default": {
       "Collapsed": "0",
@@ -75,7 +90,7 @@
     },
     "Robot State": {
       "Collapsed": "0",
-      "Pos": "5,20",
+      "Pos": "8,30",
       "Size": "99,116"
     }
   }

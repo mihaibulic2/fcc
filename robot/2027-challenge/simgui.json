@@ -1,9 +1,24 @@
 {
+  "HALProvider": {
+    "Other Devices": {
+      "window": {
+        "visible": false
+      }
+    },
+    "Timing": {
+      "window": {
+        "visible": false
+      }
+    }
+  },
   "NTProvider": {
     "types": {
       "/AdvantageKit/RealOutputs/EndEffector/Mechanism": "Mechanism2d",
       "/FMSInfo": "FMSInfo",
-      "/SmartDashboard/JammedLight": "Mechanism2d"
+      "/SmartDashboard/ConeAtMouthLight": "Mechanism2d",
+      "/SmartDashboard/JammedLight": "Mechanism2d",
+      "/SmartDashboard/LimelightConnectedLight": "Mechanism2d",
+      "/SmartDashboard/TagSeenLight": "Mechanism2d"
     },
     "windows": {
       "/AdvantageKit/RealOutputs/EndEffector/Mechanism": {
@@ -11,7 +26,22 @@
           "visible": true
         }
       },
+      "/SmartDashboard/ConeAtMouthLight": {
+        "window": {
+          "visible": true
+        }
+      },
       "/SmartDashboard/JammedLight": {
+        "window": {
+          "visible": true
+        }
+      },
+      "/SmartDashboard/LimelightConnectedLight": {
+        "window": {
+          "visible": true
+        }
+      },
+      "/SmartDashboard/TagSeenLight": {
         "window": {
           "visible": true
         }
@@ -22,22 +52,22 @@
     "transitory": {
       "SmartDashboard": {
         "EndEffector": {
-          "[0] Hardware": {
-            "open": true
-          },
           "[1] Easy: hold X = in, hold Y = out": {
             "open": true
           },
           "[2] Medium: tap A = seat cone, tap B = eject": {
             "open": true
           },
-          "[3] Calibrate: hold LT (L) = measure jam current": {
+          "[3] Calibrate: hold LT (L) = measure currents and travel": {
             "open": true
           },
-          "[4] Hard: hold RT (T) = slow intake, eject if stuck": {
+          "[4] Hard: hold RT (T) = slow intake, eject if jammed": {
             "open": true
           },
           "[5] Hardest: hold RB (R) = intake once tag is close": {
+            "open": true
+          },
+          "[6] Last tap A": {
             "open": true
           },
           "open": true

@@ -8,7 +8,7 @@ Only things the steps below actually use.
 
 ### Bring from home
 
-- [ ] **Printed AprilTag 31, at the known size, mounted on something stiff** (cardboard or foam board), ready to tape to a cone. The Limelight check and the HARDEST mode need it (Sections 6.4 and 11.7). Print page 34 of the official PDF at "Actual size" and measure the black square: it must be 6.5 in (165.1 mm). Write the measured size on the back.
+- [ ] **Printed AprilTag 23, at the known size, mounted on something stiff** (cardboard or foam board), ready to tape to a cone. The Limelight check and the HARDEST mode need it (Sections 6.4 and 11.7). Print tag 23's page of the official PDF at "Actual size" (6.4) and measure the black square: it must be 6.5 in (165.1 mm). Write the measured size on the back.
 - [ ] **Your Mac work pushed to GitHub.** Before you leave, push the `bot-challenge-reference` branch from the Mac. The Windows laptop at the shop pulls it (Section 7.1); anything not pushed will not be there.
 - [ ] **NI account login (only if Game Tools 2026 is not already on the shop laptop).** An NI account is a free sign-in on ni.com, the company that makes the roboRIO. WPILib's Game Tools page says to log in or create an NI account before downloading the FRC Game Tools (Section 1.2). It does not mention a login for installing or using them. If Section 1.2's check shows Game Tools 2026 already installed, you do not need this.
 
@@ -27,7 +27,7 @@ Only things the steps below actually use.
 - [ ] **Xbox controller** (with its USB cable if it is wired). Drives the robot (Section 8).
 - [ ] **Charged FRC battery.** Powers the board (Section 2.3).
 - [ ] **Ruler.** To re-check the tag's black square if detection looks wrong (Section 6.4).
-- [ ] **A traffic cone** (the game piece), with AprilTag 31 taped on. Every mode in Section 11 is tuned with a real cone.
+- [ ] **A traffic cone** (the game piece), with AprilTag 23 taped on. Every mode in Section 11 is tuned with a real cone.
 
 ## How to use this guide
 
@@ -53,7 +53,7 @@ Facts about this project that the guide relies on:
 3. OPTIONAL: Image the roboRIO and set the team number
 4. OPTIONAL: Configure the radio
 5. OPTIONAL: Motor firmware and CAN ID (Phoenix Tuner X)
-6. OPTIONAL: Limelight setup and printing AprilTag 31
+6. OPTIONAL: Limelight setup and printing AprilTag 23
 7. Get the code, build it, deploy it
 8. Driver Station: connect, enable, disable, emergency stop
 9. Dashboards (Elastic and AdvantageScope): connect and load the layouts
@@ -484,7 +484,7 @@ How the reference code finds the motor:
 
 - At startup it asks CAN IDs 0 to 100 and uses the lowest ID where a TalonFX answers. This takes about half a second.
 - If none answers, it uses `END_EFFECTOR_MOTOR_CAN_ID` from `RobotMap.java` (currently `1`) and shows a warning in the Driver Station messages: `EndEffector: no TalonFX answered on CAN IDs 0-100, ...`.
-- Either way it shows the ID it used on the dashboard as `SmartDashboard/EndEffector/MotorCanId` (the Hardware list in the Elastic layout, 9.2).
+- Either way it shows the ID it used on the dashboard as `SmartDashboard/EndEffector/MotorCanId` (the Motor tab of the Elastic layout, 9.2).
 - So for the reference, the ID no longer has to match a number in the code. It still matters for the students' code, which uses one fixed number.
 - UNVERIFIED: this scan has never been run on a real CAN bus. If MotorCanId shows a number you did not set, or the motor does not respond, check the ID here in Tuner X and compare.
 
@@ -508,12 +508,13 @@ Steps:
 
 ---
 
-## 6. OPTIONAL: Limelight setup and printing AprilTag 31
+## 6. OPTIONAL: Limelight setup and printing AprilTag 23
 
 What the reference code reads from the Limelight (over NetworkTables):
 
-- The table named `limelight` (`RobotMap.LIMELIGHT_NAME`). Limelight's docs say the table matches the device name, and a camera given a name like "top" publishes to `limelight-top` instead. So leave the Limelight's name at the default (6.2).
-- `tv` (1 if it sees a target), `tid` (ID of the main tag it sees; the code wants 31), and `targetpose_cameraspace` (where the tag is relative to the camera, in meters). The code turns that last one into a straight-line distance in inches.
+- The table named `limelight` (`LIMELIGHT_NAME` in `ChallengeConstants.java`). Limelight's docs say the table matches the device name, and a camera given a name like "top" publishes to `limelight-top` instead. So leave the Limelight's name at the default (6.2).
+- `tv` (1 if it sees a target), `tid` (ID of the main tag it sees; the code wants 23), and `targetpose_cameraspace` (where the tag is relative to the camera, in meters). The code turns that last one into a straight-line distance in inches.
+- `hb`, a counter the Limelight counts up while it is running. If it has changed in the last half second, the code calls the Limelight connected (the LIMELIGHT box, 9.2). UNVERIFIED: not yet seen on the real Limelight.
 - `targetpose_cameraspace` needs a 3D AprilTag pipeline with the right tag size. The code does not need the camera's position on the robot, because it only uses the tag's position relative to the camera.
 
 In the Limelight itself you need: current software, team number, the default name, a fixed IP address, and an AprilTag pipeline with the right family, tag size, and 3D turned on.
@@ -592,14 +593,14 @@ To undo a bad IP setting: hold the Limelight's config button for 10 seconds afte
 4. **Standard** tab:
    - **Family**: **AprilTag Classic 36h11**.
    - **Marker Size**: the size of the printed tag's black square in **millimeters**. For a tag printed per 6.4 this is `165.1`. If your printed tag measures differently, type what you measured.
-   - **ID Filters**: `31` (optional; it makes the Limelight ignore other tags).
+   - **ID Filters**: `23` (optional; it makes the Limelight ignore other tags).
 5. **Advanced** tab: turn on **Full 3D Targeting**. UNVERIFIED: the name and location come from another team's setup notes, not from Limelight's docs. If you do not see it, look for any setting with "3D" in its name on the pipeline tabs. Without it, the code's tag distance does not work.
 6. You can leave the camera position ("limelight pose in robot space") alone. The reference code does not use it.
 7. Save the pipeline if the interface asks (UNVERIFIED whether it auto-saves).
-8. **It worked if:** hold the printed tag (6.4) about 1 to 2 meters in front of the camera. The stream shows a box around the tag with the ID 31.
-9. Once the code is deployed, check the robot side too: in the Elastic layout's Hardest list (9.2), **TagVisible** turns green and **TagDistanceInches** shows a distance that changes as you move the tag (it shows `-1` with no tag). Measure the camera-to-tag distance with the ruler once and compare. UNVERIFIED: how close they will match.
+8. **It worked if:** hold the printed tag (6.4) about 1 to 2 meters in front of the camera. The stream shows a box around the tag with the ID 23.
+9. Once the code is deployed, check the robot side too, in the Elastic layout (9.2): the **LIMELIGHT** box is green (UNVERIFIED, see the `hb` note at the top of Section 6), the **TAG 23 SEEN** box turns green, and **TagDistanceInches** in the Hardest list shows a distance that changes as you move the tag (it shows `-1` with no tag). Measure the camera-to-tag distance with the ruler once and compare. UNVERIFIED: how close they will match.
 
-### 6.4 Print AprilTag 31 at a known size
+### 6.4 Print AprilTag 23 at a known size
 
 1. Download the official 2026 tag PDF:
 
@@ -607,9 +608,9 @@ To undo a bad IP setting: hold the Limelight's config button for 10 seconds afte
    https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-apriltag-images-user-guide.pdf
    ```
 
-2. Tag ID 31 is on **page 34** of that PDF (one tag per page).
+2. The PDF has one tag per page. Tag 31 is on page 34, so tag ID 23 should be on **page 26**. UNVERIFIED: check the ID printed on the page before you print.
 3. Open the PDF in a PDF reader app (Adobe Acrobat Reader is better than a web browser, which may rescale it).
-4. Print **page 34 only**, on Letter paper, with scale set to **Actual size** or **Scale: 100%**. Do not use "Fit to page".
+4. Print **tag 23's page only**, on Letter paper, with scale set to **Actual size** or **Scale: 100%**. Do not use "Fit to page".
 5. Measure the black square with a ruler. It must be **6.5 in x 6.5 in (165.1 mm x 165.1 mm)**. If it is not, the printer scaled it: fix the print settings, or type your measured size in mm into **Marker Size** (6.3). The code does not use the tag size; only the Limelight does.
 6. Mount the paper flat on something rigid (cardboard, foam board). The math assumes the tag is perfectly flat. Avoid putting it in a plastic sleeve: it reflects light.
 7. Keep the white area around the black square. Do not trim it.
@@ -740,7 +741,7 @@ The code writes log files to a USB stick plugged into the roboRIO (`/U/logs`). P
 
 ### 7.7 Verify once: students deploying from their own laptop
 
-Students were told the shop laptop is where they deploy, and to ask you before trying anything else. Try this alternative once and write down whether it works:
+Students may also deploy from their own laptop. Try this setup once and write down whether it works:
 
 1. Keep the shop laptop running the Driver Station, connected over Ethernet to the radio's DS port (Path B). Not on USB.
 2. On a second laptop (yours or a student's) with WPILib 2026 installed and the branch checked out, plug the USB A-to-B cable into the roboRIO.
@@ -799,13 +800,13 @@ UNVERIFIED: I found no official source that says two laptops can be connected th
 
    | Button | Mode | What it does |
    |---|---|---|
-   | Hold X | EASY | Rollers pull in while held |
-   | Hold Y | EASY | Rollers push out while held |
+   | Hold X | EASY | Rollers pull a cone in, gently, while held (for a cube: pushes it out) |
+   | Hold Y | EASY | Rollers push a cone out, gently, while held (for a cube: pulls it in) |
    | Tap A | MEDIUM | Pulls the cone in until it hits the end, backs off a little, holds |
    | Tap B | MEDIUM | Ejects for a set time. Also stops a running tap A |
-   | Hold RT | HARD | For a cone placed on the rollers: slow intake; if the cone gets stuck, ejects it. Release ejects |
-   | Hold RB | HARDEST | Rollers stay off until tag 31 is close, then same as tap A. Release ejects, only if the rollers ran |
-   | Hold LT | (not a mode) | Calibrate: measures the currents RT needs (11.5) |
+   | Hold RT | HARD | For a cone placed on the rollers: slow intake; if the cone jams, ejects it. Release ejects |
+   | Hold RB | HARDEST | Rollers stay off until tag 23 is close, then same as tap A. Release ejects, only if the rollers ran |
+   | Hold LT | (not a mode) | Calibrate, with the cone placed on the rollers: measures the currents and the travel RT needs (11.5) |
 
 5. Click **Disable**, or press **Enter**.
 
@@ -856,15 +857,23 @@ Then load the project's layout:
 
 1. Click **File** > **Open Layout** (`Ctrl+O`).
 2. Pick `elastic-layout.json` from the folder above.
-3. **It worked if:** a tab named **End Effector** opens with a large **JAMMED** box and a list for each mode.
+3. **It worked if:** a tab named **End Effector** opens with a large **JAMMED** box and a list for each mode, and there is a second tab named **Motor**.
 
-What the layout shows:
+What the **End Effector** tab shows:
 
-- **JAMMED**: a large box, top left. Red when the code says a cone is stuck, dark gray otherwise. It reads `SmartDashboard/Jammed`, which `JamIndicator.setJammed(true/false)` publishes (`JamIndicator.java`; it also publishes a picture named `JammedLight` that turns red). Every group's code uses this same call, so this box works with a student's code too.
-- One titled list per mode: **Hardware**, **Easy**, **Medium**, **Calibrate**, **Hard**, **Hardest**. Each holds that mode's inputs as number boxes. To change one, type a new value and press Enter; it applies right away. UNVERIFIED: that Enter is what sends it; Elastic's docs only say a text display can be edited to update the value. If Enter does nothing, look for a submit button next to the box.
+- **JAMMED**: a large box, top left. Red when the code says a cone is jammed, dark gray otherwise. It reads `SmartDashboard/Jammed`, which `JamIndicator.setJammed(true/false)` publishes (`JamIndicator.java`; it also publishes a picture named `JammedLight` that turns red). Every group's code uses this same call, so this box works with a student's code too.
+- **LIMELIGHT**: green when the Limelight is on and connected, red when not (`EndEffector/LimelightConnected`). UNVERIFIED: it relies on the Limelight publishing a counter named `hb` (Section 6), which has not been checked on the real Limelight.
+- **TAG 23 SEEN**: green while the Limelight sees tag 23 (the Hardest **TagVisible** readout).
+- **CONE AT MOUTH**: green while the code thinks the cone is close enough for RB to run the rollers (the Hardest **ConeIsClose** readout).
+- One titled list per mode: **Easy**, **Medium**, **Calibrate**, **Hard**, **Hardest**. Each holds that mode's inputs as number boxes. To change one, type a new value and press Enter; it applies right away. UNVERIFIED: that Enter is what sends it; Elastic's docs only say a text display can be edited to update the value. If Enter does nothing, look for a submit button next to the box.
 - The letter in brackets in some list titles, like `(L)`, is the keyboard key for that button in the simulator. Ignore it on the real robot.
-- Readouts that are not inputs: **MotorCanId** (Hardware), **JamThresholdAmps** (Calibrate), and **TagVisible**, **TagDistanceInches**, **ConeIsClose** (Hardest). **SetStartPointHere** (Hardest) is a switch, not a number.
-- With a student's code, only the JAMMED box works. All the inputs belong to the reference code.
+- **Last tap A**: readouts only. **RunningNow** is the name of what the rollers are doing now (`EndEffector/Command`, for example `Seat`, `Eject`, `IntakeJamCheck`, or `none`). **AmpsWhenStopped** is the current at the moment the last tap A told the rollers to stop. **RollersTurnedBackInches** is how far the rollers turned back in the 2 seconds after that.
+- **Motor current (amps)**: a graph of the motor's stator current. AdvantageScope (9.3) shows the same current against the two thresholds.
+- In the lists, a name ending in **(measured)** is written by hold LT (11.5); you can still type over it. A name ending in **(computed)** is a readout the code works out, not an input: **JamThresholdAmps** (Hard) and **TagDistanceInches** (Hardest). **SetStartPointHere** (Hardest) is a switch, not a number.
+
+What the **Motor** tab shows: **MotorCanId** (readout) and **MotorSettingsOk**, a box that is green when the motor accepted the code's settings at startup (brake mode, the 40 A current limit, the direction) and red when it did not. If it is red, the motor may be running with old settings, and the Driver Station shows a warning that says so: restart the robot code (reboot the roboRIO, 8.5, or deploy again, 7.4) and check again.
+
+With a student's code, only the JAMMED box works. All the other boxes and inputs belong to the reference code.
 
 ### 9.3 AdvantageScope: connect to the robot and load the layout
 
@@ -876,10 +885,10 @@ What the layout shows:
 
 What the Motor tab shows, and why it matters:
 
-- The motor's stator current (`EndEffector/StatorCurrentAmps`), drawn against two flat lines: **ConeAtEndCurrentAmps** (tap A and RB stop when the current reaches it) and **JamThresholdAmps** (RT calls the cone stuck when the current reaches it). The lines move as you change the inputs in Elastic.
+- The motor's stator current (`EndEffector/StatorCurrentAmps`), drawn against two flat lines: **ConeAtEndCurrentAmps** (tap A and RB stop when the current reaches it) and **JamThresholdAmps** (RT calls a jam when the current reaches it). The lines move as you change the inputs in Elastic.
 - The applied volts and the motor speed, on the same time axis.
 - This graph is how you see what the current does: the spike when the rollers start from rest, the level while a cone is being pulled in, and the jump when the cone hits the end or sticks. Every current number in Section 11 is set by looking at where these sit compared to the two lines.
-- Other values the code logs, if you want to add them: `EndEffector/RollerInches` (how far the rollers have moved a cone since the code started), `EndEffector/Command` (which command is running), `EndEffector/Jammed`.
+- Other values the code logs, if you want to add them: `EndEffector/RollerInches` (how far the rollers have moved a cone since the code started), `EndEffector/Command` (which command is running; Elastic shows it too, as RunningNow), `EndEffector/Jammed`.
 
 ### 9.4 Looking at a run again later
 
@@ -889,7 +898,7 @@ With the USB stick in the roboRIO (7.6), every run is saved under `/U/logs/main/
 
 ## 10. Leave the shop laptop ready for students
 
-The shop laptop is THE station for the fixture all week. It stays at the fixture, and every student group deploys and drives from it, following "Running on the fixture" in `robot/2027-challenge/README.md`:
+The shop laptop stays at the fixture all week, and student groups deploy and drive from it, following "Running on the fixture" in `robot/2027-challenge/README.md`:
 
 1. Push their branch from their own laptop.
 2. On the shop laptop, open the `feds-central\robot\2027-challenge` folder in 2026 WPILib VS Code.
@@ -987,7 +996,7 @@ Write these on a note at the fixture, or give them to whoever owns the students'
 - [ ] **Motor CAN ID:** `______` (from 5.4). All seven motors use this same ID; students are asked to find it as part of getting to know the hardware. (The reference code finds the ID by itself; students' code does not.)
 - [ ] **Motor model on the fixture right now:** Falcon 500 / Kraken X60 (from 5.2).
 - [ ] **Clone path:** (from 10.1).
-- [ ] **Result of 7.7** (deploying from their own laptop): works / does not work. Students were told to ask you first.
+- [ ] **Result of 7.7** (deploying from their own laptop): works / does not work.
 
 ---
 
@@ -999,37 +1008,40 @@ Setup for the whole section:
 
 - The reference code is deployed (7.4), the Driver Station shows all three lights green (8.2).
 - Elastic is on the **End Effector** tab of the project layout (9.2). AdvantageScope is on the **Motor** tab (9.3).
-- Every number named below is an input in that mode's list in Elastic. Type a value, press Enter, and it applies at once. No redeploy needed.
+- Every number named below is an input in a list on the End Effector tab in Elastic, unless it says otherwise. Type a value, press Enter, and it applies at once. No redeploy needed.
 - The values go back to the code's defaults whenever the robot code restarts (11.8 covers saving them).
 - Keep a hand near the keyboard. **Enter** disables. **Tap B** stops a tap A or anything else the rollers are doing.
 
 ### 11.1 Before you start
 
-1. Before enabling, in the Hardware list check **MotorCanId** is the ID you set in Tuner X (5.4). If it is a different number, or the Driver Station shows the warning `no TalonFX answered on CAN IDs 0-100`, stop and check the motor in Tuner X (5.2).
-2. Still in Hardware, check **RollerDiameterInches** (default 2) and **GearRatio** (default 2.5, 12T to 30T) match the end effector on the fixture. Every distance in inches below depends on these two.
+1. Before enabling, on the Motor tab check **MotorCanId** is the ID you set in Tuner X (5.4). If it is a different number, or the Driver Station shows the warning `no TalonFX answered on CAN IDs 0-100`, stop and check the motor in Tuner X (5.2). Check **MotorSettingsOk** is green (9.2).
+2. Check `ROLLER_DIAMETER_INCHES` (2) and `GEAR_RATIO` (2.5, 12T to 30T) in `ChallengeConstants.java` match the end effector on the fixture. Every distance in inches below depends on these two. They are not dashboard inputs: changing one means a code edit and a redeploy (7.4). The same file holds the tag number (23) and the Limelight name (`limelight`), and the simulator uses it too.
 3. Enable. Hold **X** for about a second with no cone. Check the rollers turn the way that pulls a cone **in**.
-4. If they turn the wrong way: disable, change `MOTOR_INVERTED` at the top of `EndEffectorSubsystem.java` from `false` to `true` (or back), and redeploy (7.4). It is not a dashboard input.
+4. If they turn the wrong way: disable, flip `MOTOR_INVERTED` at the top of `EndEffectorSubsystem.java` (it is `true` now, set for the real end effector) and redeploy (7.4). It is not a dashboard input.
 
 ### 11.2 EASY: hold X, hold Y
 
-Inputs (Easy list): **IntakeVolts** (default 6), **EjectVolts** (default -6).
+Inputs (Easy list): **EasyVolts** (default 3). Hold X runs at EasyVolts, hold Y at minus EasyVolts. It is a gentle speed, for a first try of an end effector.
 
-1. Feed a cone to the rollers and hold **X**. It should pull in firmly without slamming.
+1. Feed a cone to the rollers and hold **X**. It should pull in without slamming.
 2. Hold **Y**. It should push the cone fully out.
-3. Too weak or too violent: change the volts. Intake is positive, eject negative.
-4. Tap A and RB also pull in at **IntakeVolts**, so the value you settle on here carries into 11.3 and 11.7.
+3. Too weak or too violent: change **EasyVolts**.
+4. This mode is also how a cube is handled. A cube goes the opposite way to a cone, so **hold Y pulls a cube in** and **hold X pushes it out**.
 
 ### 11.3 MEDIUM: tap A, tap B
 
-What tap A does: runs in at **IntakeVolts** until the stator current reaches **ConeAtEndCurrentAmps**, then backs off **BackOffInches** at **BackOffVolts** and stops. The motor is in brake mode, so the rollers then hold the cone where it is. Tap B runs out at **EjectVolts** for **EjectSeconds**.
+What tap A does: runs in at **IntakeVolts** until the stator current reaches **ConeAtEndCurrentAmps**, then backs off **BackOffInches** at **BackOffVolts** and stops. The motor is in brake mode, so the rollers then hold the cone where it is. Tap B runs out at minus **IntakeVolts** for **EjectSeconds**.
 
-Inputs (Medium list): **ConeAtEndCurrentAmps** (starts at 40, the motor's stator current limit), **BackOffInches** (default 0.3), **BackOffVolts** (default -1), **EjectSeconds** (default 1).
+Inputs (Medium list): **IntakeVolts** (default 6; RB uses it too, 11.7), **ConeAtEndCurrentAmps** (default 35), **BackOffInches** (default 0.0), **BackOffVolts** (default -0.5), **EjectSeconds** (default 1; every eject uses it).
 
-Why 40: a cone that hits the end stops the rollers, and a stopped motor pulls all the current it is allowed, which is the 40 A limit.
+Why 35: a cone that hits the end stops the rollers, and a stopped motor pulls all the current it is allowed, which is the 40 A limit. On the real end effector the current sometimes settled just under 40 and never reached it, so the check sits a little under the limit.
+
+UNVERIFIED, how tap A ends: on the real end effector the cone was seen to sit about 1 inch back from the end, whatever the back-off setting. The cause is not known yet, and the BackOffInches and BackOffVolts defaults are provisional. The **Last tap A** list (9.2) is there to help find out: **AmpsWhenStopped** shows the current when the rollers were told to stop, and **RollersTurnedBackInches** shows how far they turned back in the 2 seconds after.
 
 1. Feed a cone in, tap **A**, watch the cone and the Motor graph.
 2. On the graph you should see: a spike when the rollers start, a lower level while the cone moves in, then the current climbing to the **ConeAtEndCurrentAmps** line when the cone hits the end. Then a short negative-volts blip for the back-off, then zero.
-3. Tap **B**. The cone should come fully out.
+3. Look at the **Last tap A** list and measure how far the cone sits from the end.
+4. Tap **B**. The cone should come fully out.
 
 Symptoms and what to change:
 
@@ -1038,7 +1050,8 @@ Symptoms and what to change:
 - **Backs off too far or not enough**: change **BackOffInches**. It is roller travel, so if the cone slips on the rollers it moves less than this.
 - **Back-off never finishes** (rollers stay stalled at the end, or creep): **BackOffVolts** is too weak to turn the rollers backward. Make it more negative (for example -1.5, -2).
 - **Cone falls out after seating**: it backed off too far. Lower **BackOffInches**. If it still slides out with the rollers stopped, the rollers are not gripping enough to hold it; that is the build, not a number.
-- **Eject leaves the cone partly in**: raise **EjectSeconds** or make **EjectVolts** more negative.
+- **Pulls in too weakly or too violently**: change **IntakeVolts**. Tap B, RB, and the eject after releasing RB follow it.
+- **Eject leaves the cone partly in**: raise **EjectSeconds**, or raise **IntakeVolts** (the eject runs at minus IntakeVolts, so this also speeds up the intake).
 
 ### 11.4 How LT and RT read the current
 
@@ -1046,66 +1059,74 @@ LT (calibrate) and RT (HARD) both run at **SlowIntakeVolts** (default 1.5), slow
 
 ### 11.5 Calibrate: hold LT
 
-LT is not a scoring mode. It measures two currents RT needs: **SteadyCurrentAmps** (a cone being pulled in normally) and **JamCurrentAmps** (a cone stuck).
+LT is not a scoring mode. It measures three things RT needs: **SteadyCurrentAmps** (a cone being pulled in normally), **JamCurrentAmps** (the cone jammed against the end), and **TravelInches** (how far the **rollers** turn to take the cone from sitting on the rollers to the end; this is roller travel, not how far the cone moves). All three are in the Calibrate list, marked **(measured)**.
 
-1. Hold **LT**. The rollers turn slowly.
-2. Feed a cone in by hand and let the rollers pull it until it is stuck against the end.
-3. Keep holding LT about **half a second** more, with the cone stuck.
+**The cone must already be sitting on the rollers when you press LT.** Travel is counted from the moment LT is pressed. If you hold LT while the cone is still away from the rollers, the free spinning is counted too, TravelInches comes out far too big, and then hold RT calls a normal cone a jam.
+
+1. Place the cone on the rollers, tip just touching, the same way RT starts (11.6).
+2. Hold **LT**. The rollers turn slowly and pull the cone in until it stops against the end.
+3. Keep holding LT about **half a second** more, with the cone stopped against the end.
 4. Release LT.
-5. **SteadyCurrentAmps** and **JamCurrentAmps** in the Calibrate list change to the new values, and **JamThresholdAmps** updates.
+5. **SteadyCurrentAmps**, **JamCurrentAmps** and **TravelInches** in the Calibrate list change to the new values, and **JamThresholdAmps** in the Hard list updates.
 
 If you release less than about half a second after pressing (plus IgnoreSeconds), nothing is stored and the values stay as they were.
 
 How the code works the numbers out (`storeCalibration`), from the current it read once per loop (every 0.02 s) for the whole hold:
 
-- **JamCurrentAmps**: it takes the last half second before you let go and averages the 4 highest readings in it. That is why you keep holding with the cone stuck.
+- **JamCurrentAmps**: it takes the last half second before you let go and averages the 4 highest readings in it. That is why you keep holding with the cone stopped against the end.
 - **When the jam began**: walking back from the moment you let go, it finds the last reading below halfway between the lowest current of the whole hold and the jam current.
 - **SteadyCurrentAmps**: the average of 4 readings ending **SteadyLookBackSeconds** (default 0.1) before the jam began. That is the cone moving in normally, just before it hit.
-- **JamThresholdAmps** (a readout) = SteadyCurrentAmps + **JamThresholdPercent** of the way from SteadyCurrentAmps to JamCurrentAmps. With the defaults (3 A, 30 A, 85%) that is 3 + 0.85 x 27 = about 26 A. It is the second flat line on the Motor graph.
+- **TravelInches**: how far the rollers had turned, from the moment you pressed LT, when the jam began. That is the cone reaching the end.
+- **JamThresholdAmps** (a readout in the Hard list) = SteadyCurrentAmps + **JamThresholdPercent** of the way from SteadyCurrentAmps to JamCurrentAmps. With the defaults (13.3 A, 40.3 A, 85%) that is 13.3 + 0.85 x 27 = about 36 A. It is the second flat line on the Motor graph.
 
 What a sensible result looks like:
 
-- SteadyCurrentAmps is low, JamCurrentAmps is several times larger, and JamThresholdAmps sits between them, closer to the jam.
+- SteadyCurrentAmps is low, JamCurrentAmps is several times larger, and JamThresholdAmps sits between them, closer to the jam. The defaults, measured on the real end effector, are 13.3 A and 40.3 A.
+- TravelInches: the default, measured on the real end effector, is about 8. UNVERIFIED, to investigate: the cone goes in until its wide base reaches the rollers, which is about a cone's height (12.8 in), yet the rollers turned only about 8 in. Why those differ is not known yet.
 - Do it two or three times. The numbers should land close to each other each time.
-- On the graph, SteadyCurrentAmps matches the level while the cone was moving, and JamCurrentAmps matches the level after it stuck.
+- On the graph, SteadyCurrentAmps matches the level while the cone was moving, and JamCurrentAmps matches the level after it stopped against the end.
 
 If it looks wrong:
 
-- **Steady and jam almost equal**: the cone never stuck, or you let go too soon. Do it again and hold half a second with the cone stuck.
+- **Steady and jam almost equal**: the cone never stopped against the end, or you let go too soon. Do it again and hold half a second with the cone stopped.
 - **Steady looks too high** (it caught the climb into the jam): raise **SteadyLookBackSeconds** a little.
 - **The cone does not move at all, or stalls partway on a good cone**: **SlowIntakeVolts** is too weak. Raise it and calibrate again. The jam current depends on the volts, so always calibrate again after changing SlowIntakeVolts.
-- **Typing them in by hand** also works: read the level while the cone was moving and the level after it stuck off the Motor graph, and type them into **SteadyCurrentAmps** and **JamCurrentAmps**.
+- **TravelInches is far too big**: LT was pressed before the cone was on the rollers, so free spinning was counted. Place the cone on the rollers first and calibrate again.
+- **TravelInches changes a lot from one try to the next**: check the cone starts the same way each time, tip just touching, and check `ROLLER_DIAMETER_INCHES` and `GEAR_RATIO` (11.1). Then calibrate again.
+- **Typing them in by hand** also works: read the level while the cone was moving and the level after it stopped against the end off the Motor graph, and type them into **SteadyCurrentAmps** and **JamCurrentAmps**. For **TravelInches**, add `EndEffector/RollerInches` to the graph and read how far it moved from press to stop.
 
 ### 11.6 HARD: hold RT
 
 Place the cone on the rollers first, tip just touching, the same way every time. Then hold **RT**.
 
-What it does: pulls in at **SlowIntakeVolts** and counts how far the rollers have moved the cone. It stops when one of these happens first:
+What it does: pulls in at **SlowIntakeVolts** and counts how far the rollers have turned. It stops when one of these happens first:
 
-- **The cone made it**: the rollers moved it at least **TravelInches** minus **CloseEnoughInches**. It backs off and holds, the same as tap A.
-- **The cone is stuck**: the current stayed at or above **JamThresholdAmps** for **JamReadingsInARow** readings in a row (one reading per 0.02 s), before the cone made it. **Jammed** goes true (the JAMMED box turns red) and the rollers eject the cone.
+- **The cone made it**: the rollers turned at least **TravelInches** minus **CloseEnoughInches**. It backs off and holds, the same as tap A.
+- **A jam**: the current stayed at or above **JamThresholdAmps** for **JamReadingsInARow** readings in a row (one reading per 0.02 s), before the cone made it. **Jammed** goes true (the JAMMED box turns red) and the rollers eject the cone.
 
-Jammed stays true until you release RT. Releasing RT always ejects, whichever way it went.
+Jammed stays true until you release RT. Releasing RT always ejects, whichever way it went. Both RT ejects (the jam and the release) run at minus **SlowIntakeVolts** for **EjectSeconds**.
 
-Inputs (Hard list): **TravelInches** (default 13.2, a cone is 12.8 in tall), **CloseEnoughInches** (default 0.6), **JamReadingsInARow** (default 2). Also **JamThresholdPercent** in the Calibrate list.
+Inputs (Hard list): **JamThresholdPercent** (default 85), **CloseEnoughInches** (default 0.6), **JamReadingsInARow** (default 2), and the readout **JamThresholdAmps (computed)**. RT also uses **TravelInches** from the Calibrate list (default 8, measured on the real end effector; LT measures it, 11.5).
 
-1. Calibrate first (11.5).
+1. Calibrate first (11.5). That sets the currents and TravelInches.
 2. A good cone: hold RT. It should go all the way in, back off, and the JAMMED box should stay gray. Release: it ejects.
-3. A stuck cone: put the cone on crooked, or hold it back by hand (keep fingers clear of the rollers). JAMMED should turn red and the cone should come back out. Release RT: JAMMED goes gray.
+3. A jam: put the cone on crooked, or hold it back by hand (keep fingers clear of the rollers). JAMMED should turn red and the cone should come back out. Release RT: JAMMED goes gray.
 4. Do each a few times.
 
 Symptoms and what to change:
 
-- **A good cone is called stuck** (JAMMED goes red on a cone that was fine):
+- **A good cone is called jammed** (JAMMED goes red on a cone that was fine):
   - If the graph shows the startup spike crossing the JamThresholdAmps line: raise **IgnoreSeconds**.
   - If the current crossed the line for a moment partway in (a bump): raise **JamReadingsInARow**, or raise **JamThresholdPercent**.
-  - If the cone actually reached the end and the jam was its normal stop: the rollers counted less travel than TravelInches minus CloseEnoughInches. Add `EndEffector/RollerInches` to the graph, see how far it moved from press to stop, and lower **TravelInches** to that, or raise **CloseEnoughInches**. Check the cone started tip-on-the-rollers, and check RollerDiameterInches and GearRatio (11.1).
-- **A stuck cone is not detected** (rollers keep straining, JAMMED stays gray): on the graph, the current never reaches the JamThresholdAmps line, or not for long enough. Calibrate again, then lower **JamThresholdPercent** or **JamReadingsInARow**. If the rollers slip on the stuck cone and keep turning, the code keeps counting inches and may decide the cone made it; no number fixes that.
-- **A good cone stops short of the end and backs off**: TravelInches minus CloseEnoughInches is less than the real travel. Raise **TravelInches** or lower **CloseEnoughInches**.
+  - If the cone actually reached the end and the jam was its normal stop: the rollers counted less travel than TravelInches minus CloseEnoughInches. Calibrate again with LT (11.5), which measures TravelInches, or add `EndEffector/RollerInches` to the graph, see how far it moved from press to stop, and lower **TravelInches** to that. Or raise **CloseEnoughInches**. Check the cone started tip-on-the-rollers, and check `ROLLER_DIAMETER_INCHES` and `GEAR_RATIO` (11.1).
+  - If TravelInches is far bigger than usual: LT was pressed before the cone was on the rollers (11.5). Calibrate again with the cone on the rollers.
+- **A jam is not detected** (rollers keep straining, JAMMED stays gray): on the graph, the current never reaches the JamThresholdAmps line, or not for long enough. Calibrate again, then lower **JamThresholdPercent** or **JamReadingsInARow**. If the rollers slip on the jammed cone and keep turning, the code keeps counting inches and may decide the cone made it; no number fixes that.
+- **A good cone stops short of the end and backs off**: TravelInches minus CloseEnoughInches is less than the real travel. Calibrate again (11.5), or raise **TravelInches** or lower **CloseEnoughInches**.
+- **The eject leaves the cone partly in**: it runs slowly, at minus SlowIntakeVolts. Raise **EjectSeconds** (this also lengthens tap B's eject).
 
 ### 11.7 HARDEST: hold RB
 
-What it does: while RB is held, the rollers stay off until the Limelight sees tag 31 closer than **StartTagDistanceInches**. Then they pull in at **IntakeVolts**, and from there it is the same as tap A (stop at ConeAtEndCurrentAmps, back off, hold). Before the cone is in, they stop again if the tag moves back past StartTagDistanceInches plus **StopExtraInches**. If the tag goes out of view (it will, once the cone is partly in), the rollers carry on with what they were doing. Releasing RB ejects, but only if the rollers ran.
+What it does: while RB is held, the rollers stay off until the Limelight sees tag 23 closer than **StartTagDistanceInches**. Then they pull in at **IntakeVolts** (Medium list), and from there it is the same as tap A (stop at ConeAtEndCurrentAmps, back off, hold). Before the cone is in, they stop again if the tag moves back past StartTagDistanceInches plus **StopExtraInches**. If the tag goes out of view (it will, once the cone is partly in), the rollers carry on with what they were doing. Releasing RB ejects at minus IntakeVolts for EjectSeconds, but only if the rollers ran.
 
 Inputs and readouts (Hardest list):
 
@@ -1113,12 +1134,12 @@ Inputs and readouts (Hardest list):
 - **StopExtraInches** (default 1): how much farther the tag has to go before the rollers stop again. The gap keeps them from flickering on and off at the edge.
 - **TagReadingsInARow** (default 3): the tag has to say "close" (or "far") this many readings in a row before the code believes it.
 - **SetStartPointHere**: a switch. Turn it on and the code copies the tag's current distance into StartTagDistanceInches, then turns the switch back off.
-- Readouts: **TagVisible** (sees tag 31), **TagDistanceInches** (`-1` = no tag), **ConeIsClose** (what the code currently thinks). These update all the time, even with RB not held and the robot disabled.
+- Readouts: **TagDistanceInches** (`-1` = no tag) in the Hardest list, and two boxes on the left of the tab: **TAG 23 SEEN** (TagVisible) and **CONE AT MOUTH** (ConeIsClose, what the code currently thinks). These update all the time, even with RB not held and the robot disabled.
 
-1. Check the Limelight first (6.3, step 9): TagVisible on, TagDistanceInches sensible.
+1. Check the Limelight first (6.3, step 9): LIMELIGHT green, TAG 23 SEEN green, TagDistanceInches sensible.
 2. Hold the cone, tag facing the camera, at the spot where the rollers should start.
 3. Turn on **SetStartPointHere**. **StartTagDistanceInches** changes to the current distance. If the tag was not visible at that moment, nothing is copied; try again.
-4. With the robot disabled, move the cone in and out past that spot and watch **ConeIsClose** turn on and off.
+4. With the robot disabled, move the cone in and out past that spot and watch **CONE AT MOUTH** turn on and off.
 5. Enable, hold **RB**, and bring the cone in. The rollers should start at that spot and seat the cone. Release: it ejects.
 
 Symptoms and what to change:
@@ -1126,7 +1147,7 @@ Symptoms and what to change:
 - **Rollers start too early or too late**: redo steps 2 and 3, or type a value into **StartTagDistanceInches**.
 - **Rollers flicker on and off near the start point**: raise **StopExtraInches** or **TagReadingsInARow**.
 - **Slow to react**: lower **TagReadingsInARow**.
-- **Nothing happens**: TagVisible is off. Check the Limelight's name, pipeline, and 3D setting (6.2, 6.3).
+- **Nothing happens**: TAG 23 SEEN is dark. If LIMELIGHT is red, the code is not hearing from the Limelight at all: check its power, Ethernet, and name (6.2). If LIMELIGHT is green, check the pipeline and 3D setting (6.3).
 - **Seats badly**: it uses the tap A numbers. Fix them in 11.3.
 
 ### 11.8 Save the result
@@ -1134,46 +1155,47 @@ Symptoms and what to change:
 The dashboard values go back to the code's defaults whenever the robot code restarts (a deploy, a roboRIO reboot, a power cycle).
 
 1. Once everything is tuned, take a screenshot of the Elastic **End Effector** tab (Windows key + Shift + S).
-2. Later, on your Mac, update the defaults at the top of `EndEffectorSubsystem.java` to match. Each input has a constant with the same name in capitals (for example **IntakeVolts** is `INTAKE_VOLTS`, **JamThresholdPercent** is `JAM_THRESHOLD_PERCENT`). `CONE_AT_END_CURRENT_AMPS` is set to the current limit; replace it with a number if you changed it. Do not edit code on the shop laptop (10.4).
+2. Later, on your Mac, update the defaults at the top of `EndEffectorSubsystem.java` to match. Each input has a constant with the same name in capitals (for example **IntakeVolts** is `INTAKE_VOLTS`, **JamThresholdPercent** is `JAM_THRESHOLD_PERCENT`). Do not edit code on the shop laptop (10.4).
 3. Commit, push, and pull on the shop laptop as in 7.1.
 
 ### 11.9 Doing it again on another end effector
 
 Each student group's build will behave a little differently. On each one:
 
-1. 11.1: MotorCanId, Hardware numbers, and the direction check. A motor mounted the other way needs `MOTOR_INVERTED` flipped and a redeploy.
-2. 11.5: calibrate with LT, two or three times.
-3. Quick check: tap A, then tap B. Hold RT with a good cone, then with a stuck one.
+1. 11.1: MotorCanId, the roller size and gear ratio in `ChallengeConstants.java`, and the direction check. A motor mounted the other way needs `MOTOR_INVERTED` flipped and a redeploy.
+2. 11.5: calibrate with LT, two or three times, the cone placed on the rollers each time. This sets the currents and TravelInches for this build.
+3. Quick check: tap A, then tap B. Hold RT with a good cone, then with a jam.
 
 If it misbehaves, check in this order:
 
 1. Direction (11.1).
 2. Tap A on the Motor graph: does the current at the end reach the ConeAtEndCurrentAmps line (11.3)?
-3. RT: does this build's end sit at a different depth? Look at RollerInches and adjust **TravelInches** (11.6).
+3. RT: does this build's end sit at a different depth? Calibrate again with LT, or look at RollerInches and adjust **TravelInches** (11.6).
 4. RB: if the Limelight or the build sits differently, redo SetStartPointHere (11.7).
 
 ### 11.10 Never tried on real hardware
 
-All of this works in the simulator. None of it has been checked on the fixture yet:
+All of this works in the simulator. The defaults for ConeAtEndCurrentAmps, the steady and jam currents, and TravelInches were measured on the real end effector. These have not been checked on the fixture yet:
 
 - The CAN ID scan (5.4).
-- Whether the current at the end actually reaches the 40 A check for tap A, or sits just under it (11.3).
 - Whether the startup current trips the tap A check (11.3) or the RT check (11.6).
+- How tap A ends: the cone was seen to sit about 1 inch back from the end whatever the back-off setting, for a reason not yet known. The BackOffInches and BackOffVolts defaults are provisional (11.3).
 - Whether 1.5 V (SlowIntakeVolts) is enough to pull a cone in (11.5).
+- Why TravelInches measured about 8 in when the cone goes in about its own height (11.5).
+- The LIMELIGHT box, which relies on the Limelight's `hb` counter (9.2).
 - The Limelight 3D settings and the tag distance (6.3).
-- The steady and jam currents. The defaults (3 A and 30 A) are placeholders until the first calibration.
 
 ## 12. Final verification run
 
 Do this before students arrive, after Section 11, with the reference code deployed and a real cone.
 
-- [ ] **X / Y**: hold X pulls the cone in, hold Y pushes it out.
+- [ ] **X / Y**: hold X pulls the cone in, hold Y pushes it out. With a cube, hold Y pulls it in and hold X pushes it out.
 - [ ] **Tap A** seats the cone and stops; **tap B** ejects it fully.
 - [ ] **Hold RT** with a good cone: goes in, backs off, holds; JAMMED stays gray. Release ejects.
-- [ ] **Hold RT** with a stuck cone: the **JAMMED box goes red** and the cone comes back out. Release: JAMMED goes gray.
+- [ ] **Hold RT** with a jam: the **JAMMED box goes red** and the cone comes back out. Release: JAMMED goes gray.
 - [ ] **Hold RB**: rollers stay off until the cone reaches the start point, then seat it. Release ejects.
-- [ ] **Hold LT**, calibrate: SteadyCurrentAmps and JamCurrentAmps update to sensible values (11.5).
-- [ ] **Layouts load**: the Elastic layout (9.2) and the AdvantageScope layout (9.3) both open and show live data.
+- [ ] **Hold LT**, calibrate with the cone placed on the rollers: SteadyCurrentAmps, JamCurrentAmps and TravelInches update to sensible values (11.5).
+- [ ] **Layouts load**: the Elastic layout (9.2, both tabs) and the AdvantageScope layout (9.3) both open and show live data. LIMELIGHT (UNVERIFIED, 9.2) and MotorSettingsOk are green.
 - [ ] The Elastic screenshot of the tuned values is saved (11.8).
 - [ ] The shop laptop is left as "Leave the shop laptop ready for students" describes (Section 10): one clone, VS Code open on `robot\2027-challenge`, `git fetch` works with no prompt, clean tree on a known branch, USB stick in the roboRIO, controller locked in slot 0, Elastic open on the project layout.
 

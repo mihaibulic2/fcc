@@ -7,53 +7,25 @@
       "grid_layout": {
         "layouts": [
           {
-            "title": "Hardware",
-            "x": 0.0,
-            "y": 256.0,
-            "width": 256.0,
-            "height": 256.0,
+            "title": "Easy: hold X = in, hold Y = out",
+            "x": 256.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 128.0,
             "type": "List Layout",
             "properties": {
               "label_position": "LEFT"
             },
             "children": [
               {
-                "title": "RollerDiameterInches",
+                "title": "EasyVolts",
                 "x": 0.0,
                 "y": 0.0,
                 "width": 128.0,
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[0] Hardware/1 RollerDiameterInches",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "GearRatio",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[0] Hardware/2 GearRatio",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "MotorCanId",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/MotorCanId",
+                  "topic": "/SmartDashboard/EndEffector/[1] Easy: hold X = in, hold Y = out/1 EasyVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -62,11 +34,11 @@
             ]
           },
           {
-            "title": "Easy: hold X = in, hold Y = out",
+            "title": "Medium: tap A = seat cone, tap B = eject",
             "x": 256.0,
-            "y": 0.0,
+            "y": 128.0,
             "width": 384.0,
-            "height": 256.0,
+            "height": 384.0,
             "type": "List Layout",
             "properties": {
               "label_position": "LEFT"
@@ -80,39 +52,12 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[1] Easy: hold X = in, hold Y = out/1 IntakeVolts",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/1 IntakeVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
                 }
               },
-              {
-                "title": "EjectVolts",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[1] Easy: hold X = in, hold Y = out/2 EjectVolts",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              }
-            ]
-          },
-          {
-            "title": "Medium: tap A = seat cone, tap B = eject",
-            "x": 256.0,
-            "y": 256.0,
-            "width": 384.0,
-            "height": 256.0,
-            "type": "List Layout",
-            "properties": {
-              "label_position": "LEFT"
-            },
-            "children": [
               {
                 "title": "ConeAtEndCurrentAmps",
                 "x": 0.0,
@@ -121,7 +66,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/1 ConeAtEndCurrentAmps",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/2 ConeAtEndCurrentAmps",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -135,7 +80,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/2 BackOffInches",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/3 BackOffInches",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -149,7 +94,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/3 BackOffVolts",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/4 BackOffVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -163,7 +108,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/4 EjectSeconds",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/5 EjectSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -172,7 +117,62 @@
             ]
           },
           {
-            "title": "Calibrate: hold LT (L) = measure jam current",
+            "title": "Last tap A",
+            "x": 256.0,
+            "y": 512.0,
+            "width": 384.0,
+            "height": 256.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "LEFT"
+            },
+            "children": [
+              {
+                "title": "RunningNow",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/Command",
+                  "period": 0.06,
+                  "data_type": "string",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "AmpsWhenStopped",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[6] Last tap A/1 AmpsWhenStopped",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "RollersTurnedBackInches",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[6] Last tap A/2 RollersTurnedBackInches",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              }
+            ]
+          },
+          {
+            "title": "Calibrate: hold LT (L) = measure currents and travel",
             "x": 640.0,
             "y": 0.0,
             "width": 384.0,
@@ -190,7 +190,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/1 SlowIntakeVolts",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/1 SlowIntakeVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -204,49 +204,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/2 IgnoreSeconds",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "SteadyCurrentAmps",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/3 SteadyCurrentAmps",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "JamCurrentAmps",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/4 JamCurrentAmps",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "JamThresholdPercent",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/5 JamThresholdPercent",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/2 IgnoreSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -260,21 +218,49 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/6 SteadyLookBackSeconds",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/3 SteadyLookBackSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
                 }
               },
               {
-                "title": "JamThresholdAmps",
+                "title": "SteadyCurrentAmps (measured)",
                 "x": 0.0,
                 "y": 0.0,
                 "width": 128.0,
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure jam current/7 JamThresholdAmps",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/4 SteadyCurrentAmps (measured)",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "JamCurrentAmps (measured)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/5 JamCurrentAmps (measured)",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "TravelInches (measured)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/6 TravelInches (measured)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -283,7 +269,7 @@
             ]
           },
           {
-            "title": "Hard: hold RT (T) = slow intake, eject if stuck",
+            "title": "Hard: hold RT (T) = slow intake, eject if jammed",
             "x": 640.0,
             "y": 512.0,
             "width": 384.0,
@@ -294,14 +280,14 @@
             },
             "children": [
               {
-                "title": "TravelInches",
+                "title": "JamThresholdPercent",
                 "x": 0.0,
                 "y": 0.0,
                 "width": 128.0,
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if stuck/1 TravelInches",
+                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if jammed/1 JamThresholdPercent",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -315,7 +301,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if stuck/2 CloseEnoughInches",
+                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if jammed/2 CloseEnoughInches",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -329,7 +315,21 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if stuck/3 JamReadingsInARow",
+                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if jammed/3 JamReadingsInARow",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "JamThresholdAmps (computed)",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[4] Hard: hold RT (T) = slow intake, eject if jammed/4 JamThresholdAmps (computed)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -342,7 +342,7 @@
             "x": 1024.0,
             "y": 0.0,
             "width": 384.0,
-            "height": 640.0,
+            "height": 384.0,
             "type": "List Layout",
             "properties": {
               "label_position": "LEFT"
@@ -404,51 +404,17 @@
                 }
               },
               {
-                "title": "TagVisible",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Boolean Box",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/5 TagVisible",
-                  "period": 0.06,
-                  "data_type": "boolean",
-                  "true_color": 4283215696,
-                  "false_color": 4281348144,
-                  "true_icon": "None",
-                  "false_icon": "None"
-                }
-              },
-              {
-                "title": "TagDistanceInches",
+                "title": "TagDistanceInches (computed)",
                 "x": 0.0,
                 "y": 0.0,
                 "width": 128.0,
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/6 TagDistanceInches (-1 = no tag)",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/6 TagDistanceInches (computed, -1 = no tag)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
-                }
-              },
-              {
-                "title": "ConeIsClose",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Boolean Box",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/7 ConeIsClose",
-                  "period": 0.06,
-                  "data_type": "boolean",
-                  "true_color": 4283215696,
-                  "false_color": 4281348144,
-                  "true_icon": "None",
-                  "false_icon": "None"
                 }
               }
             ]
@@ -473,11 +439,62 @@
             }
           },
           {
-            "title": "Motor current (amps)",
+            "title": "LIMELIGHT",
+            "x": 0.0,
+            "y": 256.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/EndEffector/LimelightConnected",
+              "period": 0.06,
+              "data_type": "boolean",
+              "true_color": 4283215696,
+              "false_color": 4294198070,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "TAG 23 SEEN",
+            "x": 0.0,
+            "y": 384.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/5 TagVisible (computed)",
+              "period": 0.06,
+              "data_type": "boolean",
+              "true_color": 4283215696,
+              "false_color": 4281348144,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "CONE AT MOUTH",
             "x": 0.0,
             "y": 512.0,
-            "width": 640.0,
-            "height": 256.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Boolean Box",
+            "properties": {
+              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/7 ConeIsClose (computed)",
+              "period": 0.06,
+              "data_type": "boolean",
+              "true_color": 4283215696,
+              "false_color": 4281348144,
+              "true_icon": "None",
+              "false_icon": "None"
+            }
+          },
+          {
+            "title": "Motor current (amps)",
+            "x": 1024.0,
+            "y": 384.0,
+            "width": 384.0,
+            "height": 384.0,
             "type": "Graph",
             "properties": {
               "topic": "/AdvantageKit/RealOutputs/EndEffector/StatorCurrentAmps",
@@ -489,6 +506,58 @@
             }
           }
         ]
+      }
+    },
+    {
+      "name": "Motor",
+      "grid_layout": {
+        "layouts": [
+          {
+            "title": "Motor",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 384.0,
+            "height": 128.0,
+            "type": "List Layout",
+            "properties": {
+              "label_position": "LEFT"
+            },
+            "children": [
+              {
+                "title": "MotorCanId",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/MotorCanId",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
+                "title": "MotorSettingsOk",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Boolean Box",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/MotorSettingsOk",
+                  "period": 0.06,
+                  "data_type": "boolean",
+                  "true_color": 4283215696,
+                  "false_color": 4294198070,
+                  "true_icon": "None",
+                  "false_icon": "None"
+                }
+              }
+            ]
+          }
+        ],
+        "containers": []
       }
     }
   ]
