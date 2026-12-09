@@ -483,12 +483,26 @@
             "x": 256.0,
             "y": 384.0,
             "width": 384.0,
-            "height": 384.0,
+            "height": 256.0,
             "type": "Camera Stream",
             "properties": {
               "topic": "/CameraPublisher/Limelight",
               "period": 0.06,
               "rotation_turns": 0
+            }
+          },
+          {
+            "title": "Limelight: name in use",
+            "x": 256.0,
+            "y": 640.0,
+            "width": 384.0,
+            "height": 128.0,
+            "type": "Text Display",
+            "properties": {
+              "topic": "/SmartDashboard/EndEffector/LimelightName",
+              "period": 0.06,
+              "data_type": "string",
+              "show_submit_button": false
             }
           },
           {
