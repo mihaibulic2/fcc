@@ -418,8 +418,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     // Steady current: a few readings from shortly before the jam began, which is the cone being
     // pulled in normally.
     // max(0, ...): a negative number typed on the dashboard would look past the end of the readings
-    int lookBackReadings = (int) Math
-        .round(Math.max(0, steadyLookBackSeconds.get()) / LoggedRobot.defaultPeriodSecs);
+    int lookBackReadings =
+        (int) Math.round(Math.max(0, steadyLookBackSeconds.get()) / LoggedRobot.defaultPeriodSecs);
     int steadyEnd = Math.max(READINGS_TO_AVERAGE, lastBeforeJam + 1 - lookBackReadings);
     double steady = average(readings.subList(steadyEnd - READINGS_TO_AVERAGE, steadyEnd));
 
