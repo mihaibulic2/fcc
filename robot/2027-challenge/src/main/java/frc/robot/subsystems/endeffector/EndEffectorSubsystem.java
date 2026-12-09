@@ -6,10 +6,12 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.net.PortForwarder;
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -22,6 +24,7 @@ import frc.robot.ChallengeConstants;
 import frc.robot.ChallengeSim;
 import frc.robot.JamIndicator;
 import frc.robot.RobotMap;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -520,6 +523,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /** The Limelight's table, or null until one is found. */
   private NetworkTable limelight = null;
   private String limelightName = "none";
+  /** The roboRIO passes the Limelight's video along on this port. */
+  private static final int LIMELIGHT_VIDEO_PORT = 5800;
 
   /**
    * Looks for the Limelight, the same idea as the CAN ID scan for the motor: a Limelight puts its
@@ -539,6 +544,41 @@ public class EndEffectorSubsystem extends SubsystemBase {
         return;
       }
     }
+  }
+
+  private boolean limelightVideoShown = false;
+
+  /**
+   * Puts the Limelight's video on the dashboard under the fixed name "Limelight", whatever the
+   * camera itself is called. The camera lists the address of its video in the CameraPublisher
+   * table. A laptop plugged into the roboRIO by USB cannot reach the camera, so the roboRIO passes
+   * the video along (port forwarding) and the dashboard is given the roboRIO's addresses.
+   */
+  private void showLimelightVideo() {
+    if (limelightVideoShown || limelight == null) {
+      return;
+    }
+    NetworkTable cameras = NetworkTableInstance.getDefault().getTable("CameraPublisher");
+    String[] cameraStreams =
+        cameras.getSubTable(limelightName).getEntry("streams").getStringArray(new String[0]);
+    if (cameraStreams.length == 0) {
+      return; // the camera has not listed its video yet
+    }
+    // looks like "mjpg:http://10.2.1.11:5800/stream.mjpg"
+    String cameraStream = cameraStreams[0];
+    URI cameraAddress = URI.create(cameraStream.substring(cameraStream.indexOf("http")));
+    PortForwarder.add(LIMELIGHT_VIDEO_PORT, cameraAddress.getHost(), cameraAddress.getPort());
+    int team = RobotController.getTeamNumber();
+    String[] roboRioNames = {"roboRIO-" + team + "-FRC.local", // by name
+        "10." + team / 100 + "." + team % 100 + ".2", // over the radio
+        "172.22.11.2"}; // over USB
+    String[] streams = new String[roboRioNames.length];
+    for (int i = 0; i < roboRioNames.length; i++) {
+      streams[i] = cameraStream.replace(cameraAddress.getAuthority(),
+          roboRioNames[i] + ":" + LIMELIGHT_VIDEO_PORT);
+    }
+    cameras.getSubTable("Limelight").getEntry("streams").setStringArray(streams);
+    limelightVideoShown = true;
   }
 
   /** The Limelight counts up in "hb" for as long as it is running. */
@@ -618,6 +658,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     Logger.recordOutput("EndEffector/Command", commandName);
     SmartDashboard.putString("EndEffector/Command", commandName);
     findLimelight();
+    showLimelightVideo();
     SmartDashboard.putString("EndEffector/LimelightName", limelightName);
     boolean limelightIsConnected = limelightConnected();
     SmartDashboard.putBoolean("EndEffector/LimelightConnected", limelightIsConnected);
