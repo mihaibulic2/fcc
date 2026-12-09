@@ -479,9 +479,9 @@
             }
           },
           {
-            "title": "Limelight: video (limelight-three)",
+            "title": "Limelight: video",
             "x": 256.0,
-            "y": 384.0,
+            "y": 512.0,
             "width": 384.0,
             "height": 256.0,
             "type": "Camera Stream",
@@ -494,7 +494,7 @@
           {
             "title": "Limelight: name in use",
             "x": 256.0,
-            "y": 640.0,
+            "y": 384.0,
             "width": 384.0,
             "height": 128.0,
             "type": "Text Display",
