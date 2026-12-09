@@ -15,7 +15,6 @@ import edu.wpi.first.wpilibj.smartdashboard.Mechanism2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 import static edu.wpi.first.wpilibj2.command.Commands.either;
-import static edu.wpi.first.wpilibj2.command.Commands.none;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -29,6 +28,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
@@ -38,9 +38,9 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
  *
  * <p>
  * EASY: hold X in, hold Y out. MEDIUM: tap A pulls the cone to the end and holds it there, tap B
- * ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it out if it gets
- * stuck. HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone is close. LT
- * is not a scoring mode: it measures the currents and the distance that RT needs.
+ * ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it out if it jams.
+ * HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone is close. LT is not a
+ * scoring mode: it measures the currents and the distance that RT needs.
  */
 public class EndEffectorSubsystem extends SubsystemBase {
   // ---- Numbers to tweak on the real setup ----
@@ -48,8 +48,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // ones that are not say so.
 
   // The hardware
-  // The roller size, the gear ratio, the tag number and the Limelight's name are in
-  // ChallengeConstants.java, shared with the simulator.
+  // The roller size, the gear ratio and the tag number are in ChallengeConstants.java, shared with
+  // the simulator. The Limelight is found by its name while the code runs (see findLimelight).
   /** Flip this if "in" spins the rollers the wrong way. Not on the dashboard: change it here. */
   private static final boolean MOTOR_INVERTED = true;
   /** Max motor current, amps. Not on the dashboard: change it here. */
@@ -75,16 +75,16 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final double CONE_AT_END_CURRENT_AMPS = 35.0;
   /**
    * Volts kept on the rollers once the cone is at the end (positive = in), so the squeezed cone
-   * can't spring back out. It stays on until another button takes the rollers or the robot is
-   * disabled.
+   * can't spring back out. After tap A it stays on until another button takes the rollers or the
+   * robot is disabled. After hold RB it stays on until RB is let go.
    */
   private static final double HOLD_VOLTS = 0.5;
 
-  // Ejecting (tap B, a stuck cone, letting go of RT or RB)
+  // Ejecting (tap B, a jammed cone, letting go of RT or RB)
   /** How long the rollers run out for a full eject, seconds. */
   private static final double EJECT_SECONDS = 1.0;
 
-  // Hold LT (calibrate) and hold RT (pull in, back out if the cone is stuck). Both run slowly, so
+  // Hold LT (calibrate) and hold RT (pull in, back out if the cone jams). Both run slowly, so
   // there is time to look at the current while the cone is still on its way in.
   /** Volts sent to the motor in these two modes. RT's ejects use minus this. */
   private static final double SLOW_INTAKE_VOLTS = 1.5;
@@ -92,9 +92,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final double IGNORE_SECONDS = 0.1;
   /** Motor current while a cone is being pulled in normally, amps. Hold LT measures it. */
   private static final double STEADY_CURRENT_AMPS = 13.3;
-  /** Motor current with a cone stuck, amps. Hold LT measures it. */
+  /** Motor current with a cone jammed, amps. Hold LT measures it. */
   private static final double JAM_CURRENT_AMPS = 40.3;
-  /** The cone counts as stuck this far of the way from the steady current to the jam current. */
+  /** The cone counts as jammed this far of the way from the steady current to the jam current. */
   private static final double JAM_THRESHOLD_PERCENT = 85.0;
   /** Hold LT takes the steady current from this long before the jam began, seconds. */
   private static final double STEADY_LOOK_BACK_SECONDS = 0.1;
@@ -109,9 +109,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final double CLOSE_ENOUGH_INCHES = 0.6;
   /**
    * The current has to be at the jam threshold for this many readings in a row before it counts as
-   * stuck. The code reads the current once per loop and a loop is 20 ms, so 2 = 0.04 s.
+   * jammed. The code reads the current once per loop (50 loops a second), so 2 = 0.04 s.
    */
-  private static final double JAM_READINGS_IN_A_ROW = 2;
+  private static final int JAM_READINGS_IN_A_ROW = 2;
 
   // Hold RB (rollers only start once AprilTag 23 is close enough)
   /**
@@ -122,7 +122,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /** Rollers stop again once the tag is this much farther than the start distance, inches. */
   private static final double STOP_EXTRA_INCHES = 1.0;
   /** The tag has to say "start" (or "stop") this many readings in a row before we believe it. */
-  private static final double TAG_READINGS_IN_A_ROW = 3;
+  private static final int TAG_READINGS_IN_A_ROW = 3;
 
   private final TalonFX motor;
 
@@ -161,6 +161,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
   // They sit in one folder per mode. The numbers are only there to keep the folders and the inputs
   // in a sensible order, since the dashboard sorts by name.
   // The letter in brackets is the keyboard key for that button in the simulator.
+  private static final String DASHBOARD_FOLDER = "/SmartDashboard/EndEffector/";
   private static final String EASY = "[1] Easy: hold X = in, hold Y = out/";
   private static final String MEDIUM = "[2] Medium: tap A = seat cone, tap B = eject/";
   private static final String CALIBRATE =
@@ -207,12 +208,14 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * Set to true on the dashboard: copies the tag's distance right now into StartTagDistanceInches.
    */
   private final LoggedNetworkBoolean setStartPointHere =
-      new LoggedNetworkBoolean(DASHBOARD_FOLDER + HARDEST + "4 SetStartPointHere", false);
-
-  private static final String DASHBOARD_FOLDER = "/SmartDashboard/EndEffector/";
+      input(HARDEST + "4 SetStartPointHere", false);
 
   private static LoggedNetworkNumber input(String name, double startingValue) {
     return new LoggedNetworkNumber(DASHBOARD_FOLDER + name, startingValue);
+  }
+
+  private static LoggedNetworkBoolean input(String name, boolean startingValue) {
+    return new LoggedNetworkBoolean(DASHBOARD_FOLDER + name, startingValue);
   }
 
   public EndEffectorSubsystem() {
@@ -266,9 +269,10 @@ public class EndEffectorSubsystem extends SubsystemBase {
   }
 
   /**
-   * Keeps HoldVolts on the rollers so a squeezed cone can't push them back. Runs until something
-   * else takes the rollers. It starts in the same loop that the step before it ends, so the rollers
-   * are never left loose in between.
+   * Keeps HoldVolts on the rollers so a squeezed cone can't push them back. Runs until the command
+   * it is part of ends: for tap A when another button takes the rollers, for hold RB when RB is let
+   * go. It starts in the same loop that the step before it ends, so the rollers are never left
+   * loose in between.
    */
   private Command holdCommand() {
     return startRun(() -> motor.setVoltage(holdVolts.get()),
@@ -290,11 +294,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
     return ejectCommand(slowIntakeVolts::get).withName("SlowEject");
   }
 
-  /** Rollers run out for EjectSeconds, as fast as they would run in at intakeVolts, then stop. */
-  private Command ejectCommand(DoubleSupplier intakeVolts) {
+  /** Rollers run out for EjectSeconds, as fast as they would run in at inVolts, then stop. */
+  private Command ejectCommand(DoubleSupplier inVolts) {
     double[] startSeconds = new double[1];
     return runOnce(() -> startSeconds[0] = Timer.getFPGATimestamp())
-        .andThen(run(() -> motor.setVoltage(-intakeVolts.getAsDouble()))
+        .andThen(run(() -> motor.setVoltage(-inVolts.getAsDouble()))
             .until(() -> Timer.getFPGATimestamp() - startSeconds[0] >= ejectSeconds.get()))
         .finallyDo(motor::stopMotor);
   }
@@ -303,7 +307,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * Hold-to-run, for a cone already held against the rollers: pull it in slowly until the rollers
    * have moved it the whole way, or until the current reaches the jam threshold. Then look at how
    * far it got. The whole way: the cone is at the end, so stop the rollers and wait for the button
-   * to be let go. Short of that: the cone is stuck, so eject it. Jammed stays set until the button
+   * to be let go. Short of that: the cone is jammed, so eject it. Jammed stays set until the button
    * is let go.
    */
   public Command intakeWithJamCheckCommand() {
@@ -326,15 +330,16 @@ public class EndEffectorSubsystem extends SubsystemBase {
       }
     }).until(() -> wentWholeWay.getAsBoolean() || highReadings[0] >= jamReadingsInARow.get()))
         .andThen(runOnce(() -> jammed = !wentWholeWay.getAsBoolean()))
+        // jammed: eject (it stops the motor when done). Not jammed: stop the motor.
         .andThen(either(slowEjectCommand(), runOnce(motor::stopMotor), () -> jammed))
-        .andThen(run(motor::stopMotor)) // wait here until the button is let go
-        .finallyDo(() -> {
+        // wait here, motor off, until the button is let go
+        .andThen(idle()).finallyDo(() -> {
           motor.stopMotor();
           jammed = false;
         }).withName("IntakeJamCheck");
   }
 
-  /** The motor current that counts as "the cone is stuck", amps. */
+  /** The motor current that counts as "the cone is jammed", amps. */
   private double jamThresholdAmps() {
     double steady = steadyCurrentAmps.get();
     return steady + jamThresholdPercent.get() / 100.0 * (jamCurrentAmps.get() - steady);
@@ -367,8 +372,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }).withName("Calibrate");
   }
 
-  /** Calibration looks for the jam current in this many readings before the button was let go. */
-  private static final int JAM_WINDOW_READINGS = 25; // 0.5 s
+  /** Calibration looks for the jam current in the last half second before the button was let go. */
+  private static final int JAM_WINDOW_READINGS =
+      (int) Math.round(0.5 / LoggedRobot.defaultPeriodSecs);
   /** The steady and jam currents are each the average of this many readings. */
   private static final int READINGS_TO_AVERAGE = 4;
 
@@ -407,7 +413,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
     // Steady current: a few readings from shortly before the jam began, which is the cone being
     // pulled in normally.
-    int lookBackReadings = (int) Math.round(Math.max(0, steadyLookBackSeconds.get()) / 0.02);
+    int lookBackReadings =
+        (int) Math.round(steadyLookBackSeconds.get() / LoggedRobot.defaultPeriodSecs);
     int steadyEnd = Math.max(READINGS_TO_AVERAGE, lastBeforeJam + 1 - lookBackReadings);
     double steady = average(readings.subList(steadyEnd - READINGS_TO_AVERAGE, steadyEnd));
 
@@ -442,10 +449,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
       } else {
         motor.stopMotor();
       }
-    }).until(() -> coneIsClose.get() && coneAtEnd())).andThen(holdCommand()) // hold the cone until
-                                                                             // the button is let go
-        .finallyDo(() -> {
-          // releasing RB forgets everything, as if the robot just turned on
+    }).until(() -> coneIsClose.get() && coneAtEnd()))
+        // hold the cone until the button is let go
+        .andThen(holdCommand()).finallyDo(() -> {
+          // Letting go of RB clears "cone is close", so the next press only starts the rollers once
+          // the tag says close again (TagReadingsInARow readings closer than the start distance).
           coneIsClose.reset(false);
           motor.stopMotor();
         }).withName("IntakeWhenTagClose");
@@ -453,8 +461,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /** Eject, but only if the rollers ran at some point during intakeWhenTagCloseCommand. */
   public Command ejectIfTagIntakeRanCommand() {
-    return either(ejectCommand(), none(), () -> rollersRanDuringTagIntake)
-        .withName("EjectIfRollersRan");
+    return ejectCommand().onlyIf(() -> rollersRanDuringTagIntake).withName("EjectIfRollersRan");
   }
 
   private boolean rollersRanDuringTagIntake = false;
@@ -572,8 +579,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
         .metersToInches(Math.sqrt(pose[0] * pose[0] + pose[1] * pose[1] + pose[2] * pose[2]));
   }
 
-  // Numbers from the last tap A, for the dashboard: what the current was when the rollers were
-  // told to stop, and how far the rollers turned back in the two seconds after that.
+  // Numbers from the last tap A, for the dashboard: what the current was when tap A decided the
+  // cone was at the end (and switched to HoldVolts), and how far the rollers turned back in the
+  // two seconds after that.
   private static final String LAST_TAP_A = "[6] Last tap A/";
   private double seatStopSeconds = Double.NEGATIVE_INFINITY;
   private double seatStopInches = 0.0;
@@ -605,7 +613,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     return light;
   }
 
-  /** True from the moment a stuck cone is detected until RT is let go. */
+  /** True from the moment a jammed cone is detected until RT is let go. */
   private boolean jammed = false;
 
   /** Motor current, amps (always positive). */
@@ -613,7 +621,10 @@ public class EndEffectorSubsystem extends SubsystemBase {
     return Math.abs(motor.getStatorCurrent().getValueAsDouble());
   }
 
-  /** How far the rollers have turned since the motor powered on, in inches of cone travel. */
+  /**
+   * How far the rollers have turned since the motor powered on, in inches of roller surface (not
+   * how far the cone moved).
+   */
   private double rollerInches() {
     double rollerTurns = motor.getPosition().getValueAsDouble() / ChallengeConstants.GEAR_RATIO;
     return rollerTurns * Math.PI * ChallengeConstants.ROLLER_DIAMETER_INCHES;

@@ -25,7 +25,7 @@ public class ControllerBindings {
     driver.a().onTrue(endEffector.seatCommand());
     driver.b().onTrue(endEffector.ejectCommand());
 
-    // HARD: hold RT = pull in a cone that starts on the rollers, back it out if it is stuck.
+    // HARD: hold RT = pull in a cone that starts on the rollers, back it out if it jams.
     // Release RT = eject
     driver.rightTrigger().whileTrue(endEffector.intakeWithJamCheckCommand())
         .onFalse(endEffector.slowEjectCommand());
