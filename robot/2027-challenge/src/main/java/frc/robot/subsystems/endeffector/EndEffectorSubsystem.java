@@ -163,7 +163,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static final String EASY = "[1] Easy: hold X = in, hold Y = out/";
   private static final String MEDIUM = "[2] Medium: tap A = seat cone, tap B = eject/";
   private static final String CALIBRATE =
-      "[3] Calibrate: hold LT (L) = measure currents and travel/";
+      "[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/";
   private static final String HARD = "[4] Hard: hold RT (T) = slow intake, eject if jammed/";
   private static final String HARDEST = "[5] Hardest: hold RB (R) = intake once tag is close/";
 
@@ -262,8 +262,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
    */
   public Command seatCommand() {
     return run(() -> motor.setVoltage(intakeVolts.get())).until(this::coneAtEnd)
-        .andThen(runOnce(this::noteSeatStopped)).andThen(holdCommand()).finallyDo(motor::stopMotor)
-        .withName("Seat");
+        .andThen(holdCommand()).finallyDo(motor::stopMotor).withName("Seat");
   }
 
   /**
@@ -577,22 +576,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
         .metersToInches(Math.sqrt(pose[0] * pose[0] + pose[1] * pose[1] + pose[2] * pose[2]));
   }
 
-  // Numbers from the last tap A, for the dashboard: what the current was when tap A decided the
-  // cone was at the end (and switched to HoldVolts), and how far the rollers turned back in the
-  // two seconds after that.
-  private static final String LAST_TAP_A = "[6] Last tap A/";
-  private double seatStopSeconds = Double.NEGATIVE_INFINITY;
-  private double seatStopInches = 0.0;
-  private double seatStopAmps = 0.0;
-  private double seatRolledBackInches = 0.0;
-
-  private void noteSeatStopped() {
-    seatStopSeconds = Timer.getFPGATimestamp();
-    seatStopInches = rollerInches();
-    seatStopAmps = statorCurrentAmps();
-    seatRolledBackInches = 0.0;
-  }
-
   // Three lights for the simulator window, made the same way as the JAMMED light: each is an empty
   // picture that is only there for its background color. Elastic shows the same three as boxes.
   private static final Color8Bit LIGHT_GREEN = new Color8Bit(30, 200, 60);
@@ -639,17 +622,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
     boolean limelightIsConnected = limelightConnected();
     SmartDashboard.putBoolean("EndEffector/LimelightConnected", limelightIsConnected);
     limelightLight.setBackgroundColor(limelightIsConnected ? LIGHT_GREEN : LIGHT_RED);
-    boolean anotherCommandRunning = current != null && !commandName.equals("Seat");
-    if (anotherCommandRunning) {
-      seatStopSeconds = Double.NEGATIVE_INFINITY; // the rollers are being driven again: stop
-                                                  // looking
-    }
-    if (Timer.getFPGATimestamp() - seatStopSeconds < 2.0) {
-      seatRolledBackInches = Math.max(seatRolledBackInches, seatStopInches - rollerInches());
-    }
-    SmartDashboard.putNumber("EndEffector/" + LAST_TAP_A + "1 AmpsWhenStopped", seatStopAmps);
-    SmartDashboard.putNumber("EndEffector/" + LAST_TAP_A + "2 RollersTurnedBackInches",
-        seatRolledBackInches);
     Logger.recordOutput("EndEffector/AppliedVolts", motor.getMotorVoltage().getValueAsDouble());
     Logger.recordOutput("EndEffector/StatorCurrentAmps", statorCurrentAmps());
     Logger.recordOutput("EndEffector/Jammed", jammed);

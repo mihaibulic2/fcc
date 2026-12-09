@@ -58,16 +58,13 @@
           "[2] Medium: tap A = seat cone, tap B = eject": {
             "open": true
           },
-          "[3] Calibrate: hold LT (L) = measure currents and travel": {
+          "[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel": {
             "open": true
           },
           "[4] Hard: hold RT (T) = slow intake, eject if jammed": {
             "open": true
           },
           "[5] Hardest: hold RB (R) = intake once tag is close": {
-            "open": true
-          },
-          "[6] Last tap A": {
             "open": true
           },
           "open": true

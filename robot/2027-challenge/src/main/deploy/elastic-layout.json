@@ -103,62 +103,7 @@
             ]
           },
           {
-            "title": "Last tap A",
-            "x": 256.0,
-            "y": 512.0,
-            "width": 384.0,
-            "height": 256.0,
-            "type": "List Layout",
-            "properties": {
-              "label_position": "LEFT"
-            },
-            "children": [
-              {
-                "title": "RunningNow",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/Command",
-                  "period": 0.06,
-                  "data_type": "string",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "AmpsWhenStopped",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[6] Last tap A/1 AmpsWhenStopped",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "RollersTurnedBackInches",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[6] Last tap A/2 RollersTurnedBackInches",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              }
-            ]
-          },
-          {
-            "title": "Calibrate: hold LT (L) = measure currents and travel",
+            "title": "Calibrate: hold LT (L) with cone on rollers = measure currents and travel",
             "x": 640.0,
             "y": 0.0,
             "width": 384.0,
@@ -176,7 +121,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/1 SlowIntakeVolts",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/1 SlowIntakeVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -190,7 +135,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/2 IgnoreSeconds",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/2 IgnoreSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -204,7 +149,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/3 SteadyLookBackSeconds",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/3 SteadyLookBackSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -218,7 +163,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/4 SteadyCurrentAmps (measured)",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/4 SteadyCurrentAmps (measured)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -232,7 +177,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/5 JamCurrentAmps (measured)",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/5 JamCurrentAmps (measured)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -246,7 +191,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) = measure currents and travel/6 TravelInches (measured)",
+                  "topic": "/SmartDashboard/EndEffector/[3] Calibrate: hold LT (L) with cone on rollers = measure currents and travel/6 TravelInches (measured)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
