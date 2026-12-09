@@ -280,6 +280,20 @@
             },
             "children": [
               {
+                "title": "TagId",
+                "x": 0.0,
+                "y": 0.0,
+                "width": 128.0,
+                "height": 128.0,
+                "type": "Text Display",
+                "properties": {
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/1 TagId",
+                  "period": 0.06,
+                  "data_type": "double",
+                  "show_submit_button": false
+                }
+              },
+              {
                 "title": "StartTagDistanceInches",
                 "x": 0.0,
                 "y": 0.0,
@@ -287,7 +301,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/1 StartTagDistanceInches",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/2 StartTagDistanceInches",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -301,7 +315,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/2 StopExtraInches",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/3 StopExtraInches",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -315,7 +329,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/3 TagReadingsInARow",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/4 TagReadingsInARow",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -329,7 +343,7 @@
                 "height": 128.0,
                 "type": "Toggle Switch",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/4 SetStartPointHere",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/5 SetStartPointHere",
                   "period": 0.06,
                   "data_type": "boolean"
                 }
@@ -342,7 +356,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/6 TagDistanceInches (computed, -1 = no tag)",
+                  "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/7 TagDistanceInches (computed, -1 = no tag)",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -438,7 +452,7 @@
             "height": 128.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/5 TagVisible (computed)",
+              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/6 TagVisible (computed)",
               "period": 0.06,
               "data_type": "boolean",
               "true_color": 4283215696,
@@ -455,7 +469,7 @@
             "height": 128.0,
             "type": "Boolean Box",
             "properties": {
-              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/7 ConeIsClose (computed)",
+              "topic": "/SmartDashboard/EndEffector/[5] Hardest: hold RB (R) = intake once tag is close/8 ConeIsClose (computed)",
               "period": 0.06,
               "data_type": "boolean",
               "true_color": 4283215696,

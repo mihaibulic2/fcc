@@ -30,7 +30,8 @@ public class ControllerBindings {
     driver.rightTrigger().whileTrue(endEffector.intakeWithJamCheckCommand())
         .onFalse(endEffector.slowEjectCommand());
 
-    // HARDEST: hold RB = rollers start once AprilTag 23 says the cone is close, then pull it to
+    // HARDEST: hold RB = rollers start once the cone's AprilTag says the cone is close, then pull
+    // it to
     // the end. Release RB = eject, if the rollers ran
     driver.rightBumper().whileTrue(endEffector.intakeWhenTagCloseCommand())
         .onFalse(endEffector.ejectIfTagIntakeRanCommand());

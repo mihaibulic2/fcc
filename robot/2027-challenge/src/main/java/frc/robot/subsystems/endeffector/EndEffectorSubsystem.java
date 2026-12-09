@@ -42,8 +42,8 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
  * <p>
  * EASY: hold X in, hold Y out. MEDIUM: tap A pulls the cone to the end and holds it there, tap B
  * ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it out if it jams.
- * HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone is close. LT is not a
- * scoring mode: it measures the currents and the distance that RT needs.
+ * HARDEST: hold RB, and the rollers only start once the cone's AprilTag says the cone is close. LT
+ * is not a scoring mode: it measures the currents and the distance that RT needs.
  */
 public class EndEffectorSubsystem extends SubsystemBase {
   // ---- Numbers to tweak on the real setup ----
@@ -116,10 +116,11 @@ public class EndEffectorSubsystem extends SubsystemBase {
    */
   private static final int JAM_READINGS_IN_A_ROW = 2;
 
-  // Hold RB (rollers only start once AprilTag 23 is close enough)
+  // Hold RB (rollers only start once the cone's AprilTag is close enough)
   /**
-   * Rollers start when the Limelight sees tag 23 closer than this, inches from the camera. Set it
-   * on the real setup: put the cone where the rollers should start and press SetStartPointHere.
+   * Rollers start when the Limelight sees the cone's tag closer than this, inches from the camera.
+   * Set it on the real setup: put the cone where the rollers should start and press
+   * SetStartPointHere.
    */
   private static final double START_TAG_DISTANCE_INCHES = 24.0;
   /** Rollers stop again once the tag is this much farther than the start distance, inches. */
@@ -199,17 +200,20 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private final LoggedNetworkNumber jamReadingsInARow =
       input(HARD + "3 JamReadingsInARow", JAM_READINGS_IN_A_ROW);
 
+  /** Which AprilTag is on the cone. Starts as the one in ChallengeConstants. */
+  private final LoggedNetworkNumber tagId =
+      input(HARDEST + "1 TagId", ChallengeConstants.CONE_TAG_ID);
   private final LoggedNetworkNumber startTagDistanceInches =
-      input(HARDEST + "1 StartTagDistanceInches", START_TAG_DISTANCE_INCHES);
+      input(HARDEST + "2 StartTagDistanceInches", START_TAG_DISTANCE_INCHES);
   private final LoggedNetworkNumber stopExtraInches =
-      input(HARDEST + "2 StopExtraInches", STOP_EXTRA_INCHES);
+      input(HARDEST + "3 StopExtraInches", STOP_EXTRA_INCHES);
   private final LoggedNetworkNumber tagReadingsInARow =
-      input(HARDEST + "3 TagReadingsInARow", TAG_READINGS_IN_A_ROW);
+      input(HARDEST + "4 TagReadingsInARow", TAG_READINGS_IN_A_ROW);
   /**
    * Set to true on the dashboard: copies the tag's distance right now into StartTagDistanceInches.
    */
   private final LoggedNetworkBoolean setStartPointHere =
-      input(HARDEST + "4 SetStartPointHere", false);
+      input(HARDEST + "5 SetStartPointHere", false);
 
   private static LoggedNetworkNumber input(String name, double startingValue) {
     return new LoggedNetworkNumber(DASHBOARD_FOLDER + name, startingValue);
@@ -519,7 +523,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
     }
   }
 
-  // ---- Limelight: all we use is "do you see tag 23" and "how far away is it" ----
+  // ---- Limelight: all we use is "do you see the cone's tag" and "how far away is it" ----
   /** The Limelight's table, or null until one is found. */
   private NetworkTable limelight = null;
   private String limelightName = "none";
@@ -604,7 +608,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
       return false;
     }
     return limelight.getEntry("tv").getDouble(0) == 1
-        && limelight.getEntry("tid").getDouble(-1) == ChallengeConstants.CONE_TAG_ID;
+        && limelight.getEntry("tid").getDouble(-1) == tagId.get();
   }
 
   /** Straight-line distance from the camera to the tag, inches. Only meaningful if tagVisible(). */
@@ -673,10 +677,10 @@ public class EndEffectorSubsystem extends SubsystemBase {
     // tag readouts, next to the Hardest inputs on the dashboard
     boolean seesTag = tagVisible();
     double tagDistance = seesTag ? tagDistanceInches() : -1.0;
-    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "5 TagVisible (computed)", seesTag);
+    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "6 TagVisible (computed)", seesTag);
     SmartDashboard.putNumber(
-        "EndEffector/" + HARDEST + "6 TagDistanceInches (computed, -1 = no tag)", tagDistance);
-    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "7 ConeIsClose (computed)",
+        "EndEffector/" + HARDEST + "7 TagDistanceInches (computed, -1 = no tag)", tagDistance);
+    SmartDashboard.putBoolean("EndEffector/" + HARDEST + "8 ConeIsClose (computed)",
         coneIsClose.get());
     tagSeenLight.setBackgroundColor(seesTag ? LIGHT_GREEN : LIGHT_OFF);
     coneAtMouthLight.setBackgroundColor(coneIsClose.get() ? LIGHT_GREEN : LIGHT_OFF);
