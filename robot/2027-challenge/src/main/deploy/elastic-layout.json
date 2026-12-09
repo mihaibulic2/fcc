@@ -105,9 +105,9 @@
           {
             "title": "Calibrate: hold LT (L) with cone on rollers = measure currents and travel",
             "x": 640.0,
-            "y": 0.0,
+            "y": 384.0,
             "width": 384.0,
-            "height": 512.0,
+            "height": 384.0,
             "type": "List Layout",
             "properties": {
               "label_position": "LEFT"
@@ -202,9 +202,9 @@
           {
             "title": "Hard: hold RT (T) = slow intake, eject if jammed",
             "x": 640.0,
-            "y": 512.0,
+            "y": 0.0,
             "width": 384.0,
-            "height": 256.0,
+            "height": 384.0,
             "type": "List Layout",
             "properties": {
               "label_position": "LEFT"
