@@ -26,6 +26,7 @@ import frc.robot.RobotMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.Logger;
@@ -535,8 +536,29 @@ public class EndEffectorSubsystem extends SubsystemBase {
   }
 
   // ---- Limelight: all we use is "do you see tag 23" and "how far away is it" ----
-  private final NetworkTable limelight =
-      NetworkTableInstance.getDefault().getTable(ChallengeConstants.LIMELIGHT_NAME);
+  /** The Limelight's table, or null until one is found. */
+  private NetworkTable limelight = null;
+  private String limelightName = "none";
+
+  /**
+   * Looks for the Limelight, the same idea as the CAN ID scan for the motor: a Limelight puts its
+   * numbers in a NetworkTables table named after it, and its name starts with "limelight" (for
+   * example "limelight" or "limelight-three"). Takes the first such table by name. The camera can
+   * connect after the robot code starts, so this keeps looking every loop until it finds one.
+   */
+  private void findLimelight() {
+    if (limelight != null) {
+      return;
+    }
+    NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
+    for (String name : new TreeSet<>(networkTables.getTable("/").getSubTables())) {
+      if (name.startsWith("limelight")) {
+        limelight = networkTables.getTable(name);
+        limelightName = name;
+        return;
+      }
+    }
+  }
 
   /** The Limelight counts up in "hb" for as long as it is running. */
   private double lastLimelightHeartbeat = -1;
@@ -544,6 +566,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /** True if the Limelight has counted up in the last half second, so it is on and connected. */
   private boolean limelightConnected() {
+    if (limelight == null) {
+      return false;
+    }
     double heartbeat = limelight.getEntry("hb").getDouble(-1);
     if (heartbeat != lastLimelightHeartbeat) {
       lastLimelightHeartbeat = heartbeat;
@@ -554,6 +579,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /** True if the Limelight currently sees the cone's tag. */
   private boolean tagVisible() {
+    if (limelight == null) {
+      return false;
+    }
     return limelight.getEntry("tv").getDouble(0) == 1
         && limelight.getEntry("tid").getDouble(-1) == ChallengeConstants.CONE_TAG_ID;
   }
@@ -620,6 +648,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
     String commandName = current == null ? "none" : current.getName();
     Logger.recordOutput("EndEffector/Command", commandName);
     SmartDashboard.putString("EndEffector/Command", commandName);
+    findLimelight();
+    SmartDashboard.putString("EndEffector/LimelightName", limelightName);
     boolean limelightIsConnected = limelightConnected();
     SmartDashboard.putBoolean("EndEffector/LimelightConnected", limelightIsConnected);
     limelightLight.setBackgroundColor(limelightIsConnected ? LIGHT_GREEN : LIGHT_RED);
