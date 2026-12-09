@@ -120,7 +120,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * Rollers start when the Limelight sees tag 23 closer than this, inches from the camera. Set it
    * on the real setup: put the cone where the rollers should start and press SetStartPointHere.
    */
-  private static final double START_TAG_DISTANCE_INCHES = 22.0;
+  private static final double START_TAG_DISTANCE_INCHES = 24.0;
   /** Rollers stop again once the tag is this much farther than the start distance, inches. */
   private static final double STOP_EXTRA_INCHES = 1.0;
   /** The tag has to say "start" (or "stop") this many readings in a row before we believe it. */
