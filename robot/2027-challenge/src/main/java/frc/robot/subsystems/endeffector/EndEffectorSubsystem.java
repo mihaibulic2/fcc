@@ -126,9 +126,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   private final TalonFX motor;
 
-  /** In simulation the pretend motor is at this CAN ID. */
-  private static final int SIM_MOTOR_CAN_ID = 62;
-
   /**
    * Looks for the motor on the CAN bus: asks CAN IDs 0 to 100 and returns the lowest one where a
    * TalonFX answers, or -1 if none does.
@@ -136,8 +133,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private static int findTalonFXCanId() {
     if (RobotBase.isSimulation()) {
       // There is no CAN bus in simulation: every TalonFX the code creates acts as if it is plugged
-      // in, so asking would always say yes. So we pretend the only motor is at SIM_MOTOR_CAN_ID.
-      return SIM_MOTOR_CAN_ID;
+      // in, so asking would always say yes. So we use the real motor's CAN ID from
+      // ChallengeConstants.
+      return ChallengeConstants.MOTOR_CAN_ID;
     }
     // Ask every ID at once and wait once. That takes about half a second in total, instead of
     // 0.3 seconds for every ID if we asked them one at a time.
