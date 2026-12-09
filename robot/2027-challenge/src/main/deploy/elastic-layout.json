@@ -73,28 +73,14 @@
                 }
               },
               {
-                "title": "BackOffInches",
+                "title": "HoldVolts",
                 "x": 0.0,
                 "y": 0.0,
                 "width": 128.0,
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/3 BackOffInches",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "BackOffVolts",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/4 BackOffVolts",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/3 HoldVolts",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false
@@ -108,21 +94,7 @@
                 "height": 128.0,
                 "type": "Text Display",
                 "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/5 EjectSeconds",
-                  "period": 0.06,
-                  "data_type": "double",
-                  "show_submit_button": false
-                }
-              },
-              {
-                "title": "HoldVolts",
-                "x": 0.0,
-                "y": 0.0,
-                "width": 128.0,
-                "height": 128.0,
-                "type": "Text Display",
-                "properties": {
-                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/6 HoldVolts",
+                  "topic": "/SmartDashboard/EndEffector/[2] Medium: tap A = seat cone, tap B = eject/4 EjectSeconds",
                   "period": 0.06,
                   "data_type": "double",
                   "show_submit_button": false

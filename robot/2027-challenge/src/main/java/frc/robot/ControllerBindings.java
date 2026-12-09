@@ -21,7 +21,7 @@ public class ControllerBindings {
     driver.x().whileTrue(endEffector.runInCommand());
     driver.y().whileTrue(endEffector.runOutCommand());
 
-    // MEDIUM: tap A = pull cone to the end and back off a hair, tap B = eject
+    // MEDIUM: tap A = pull cone to the end and hold it there, tap B = eject
     driver.a().onTrue(endEffector.seatCommand());
     driver.b().onTrue(endEffector.ejectCommand());
 

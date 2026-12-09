@@ -37,10 +37,10 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
  * One motor driving the rollers.
  *
  * <p>
- * EASY: hold X in, hold Y out. MEDIUM: tap A pulls the cone to the end, backs off a hair and holds
- * it there, tap B ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it
- * out if it gets stuck. HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone
- * is close. LT is not a scoring mode: it measures the currents and the distance that RT needs.
+ * EASY: hold X in, hold Y out. MEDIUM: tap A pulls the cone to the end and holds it there, tap B
+ * ejects. HARD: hold RT pulls in a cone that starts on the rollers, and backs it out if it gets
+ * stuck. HARDEST: hold RB, and the rollers only start once AprilTag 23 says the cone is close. LT
+ * is not a scoring mode: it measures the currents and the distance that RT needs.
  */
 public class EndEffectorSubsystem extends SubsystemBase {
   // ---- Numbers to tweak on the real setup ----
@@ -73,13 +73,10 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * below the limit and never reaches it.
    */
   private static final double CONE_AT_END_CURRENT_AMPS = 35.0;
-  /** How far to back off after reaching the end, inches, so the cone sits just short of it. */
-  private static final double BACK_OFF_INCHES = 0.0;
-  /** Volts used for the small back-off move (negative = out). */
-  private static final double BACK_OFF_VOLTS = -0.5;
   /**
-   * Volts kept on the rollers after that (positive = in), so the squeezed cone can't spring back
-   * out. It stays on until another button takes the rollers or the robot is disabled.
+   * Volts kept on the rollers once the cone is at the end (positive = in), so the squeezed cone
+   * can't spring back out. It stays on until another button takes the rollers or the robot is
+   * disabled.
    */
   private static final double HOLD_VOLTS = 0.5;
 
@@ -176,11 +173,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
   private final LoggedNetworkNumber intakeVolts = input(MEDIUM + "1 IntakeVolts", INTAKE_VOLTS);
   private final LoggedNetworkNumber coneAtEndCurrentAmps =
       input(MEDIUM + "2 ConeAtEndCurrentAmps", CONE_AT_END_CURRENT_AMPS);
-  private final LoggedNetworkNumber backOffInches =
-      input(MEDIUM + "3 BackOffInches", BACK_OFF_INCHES);
-  private final LoggedNetworkNumber backOffVolts = input(MEDIUM + "4 BackOffVolts", BACK_OFF_VOLTS);
-  private final LoggedNetworkNumber ejectSeconds = input(MEDIUM + "5 EjectSeconds", EJECT_SECONDS);
-  private final LoggedNetworkNumber holdVolts = input(MEDIUM + "6 HoldVolts", HOLD_VOLTS);
+  private final LoggedNetworkNumber holdVolts = input(MEDIUM + "3 HoldVolts", HOLD_VOLTS);
+  private final LoggedNetworkNumber ejectSeconds = input(MEDIUM + "4 EjectSeconds", EJECT_SECONDS);
 
   private final LoggedNetworkNumber slowIntakeVolts =
       input(CALIBRATE + "1 SlowIntakeVolts", SLOW_INTAKE_VOLTS);
@@ -262,19 +256,19 @@ public class EndEffectorSubsystem extends SubsystemBase {
   }
 
   /**
-   * Tap-to-run: pull the cone in until it hits the end, then back off a hair and hold it there with
-   * HoldVolts until another button takes the rollers.
+   * Tap-to-run: pull the cone in until it hits the end, then hold it there with HoldVolts until
+   * another button takes the rollers.
    */
   public Command seatCommand() {
     return run(() -> motor.setVoltage(intakeVolts.get())).until(this::coneAtEnd)
-        .andThen(runOnce(this::noteSeatStopped)).andThen(backOffCommand()).andThen(holdCommand())
-        .finallyDo(motor::stopMotor).withName("Seat");
+        .andThen(runOnce(this::noteSeatStopped)).andThen(holdCommand()).finallyDo(motor::stopMotor)
+        .withName("Seat");
   }
 
   /**
    * Keeps HoldVolts on the rollers so a squeezed cone can't push them back. Runs until something
-   * else takes the rollers. It starts the moment the back-off ends, so the rollers are never left
-   * loose in between.
+   * else takes the rollers. It starts in the same loop that the step before it ends, so the rollers
+   * are never left loose in between.
    */
   private Command holdCommand() {
     return startRun(() -> motor.setVoltage(holdVolts.get()),
@@ -284,23 +278,6 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /** True when the motor current says the cone has hit the end and stopped the rollers. */
   private boolean coneAtEnd() {
     return statorCurrentAmps() >= coneAtEndCurrentAmps.get();
-  }
-
-  /**
-   * Reverse the rollers, back off BackOffInches, and stop. The rollers can't reverse instantly, so
-   * the back-off is counted from the moment they actually start turning backwards.
-   */
-  private Command backOffCommand() {
-    double[] reverseStartInches = new double[1];
-    boolean[] reversed = new boolean[1];
-    return runOnce(() -> reversed[0] = false).andThen(run(() -> {
-      motor.setVoltage(backOffVolts.get());
-      if (!reversed[0] && motor.getVelocity().getValueAsDouble() <= 0) {
-        reversed[0] = true;
-        reverseStartInches[0] = rollerInches();
-      }
-    }).until(() -> reversed[0] && reverseStartInches[0] - rollerInches() >= backOffInches.get()))
-        .finallyDo(motor::stopMotor);
   }
 
   /** Tap-to-run: rollers run out for EjectSeconds at the speed tap A and hold RB pull in. */
@@ -325,8 +302,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
   /**
    * Hold-to-run, for a cone already held against the rollers: pull it in slowly until the rollers
    * have moved it the whole way, or until the current reaches the jam threshold. Then look at how
-   * far it got. The whole way: the cone is at the end, so back off a hair and hold it there, the
-   * same as tap A. Short of that: the cone is stuck, so eject it. Jammed stays set until the button
+   * far it got. The whole way: the cone is at the end, so stop the rollers and wait for the button
+   * to be let go. Short of that: the cone is stuck, so eject it. Jammed stays set until the button
    * is let go.
    */
   public Command intakeWithJamCheckCommand() {
@@ -349,7 +326,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
       }
     }).until(() -> wentWholeWay.getAsBoolean() || highReadings[0] >= jamReadingsInARow.get()))
         .andThen(runOnce(() -> jammed = !wentWholeWay.getAsBoolean()))
-        .andThen(either(slowEjectCommand(), backOffCommand(), () -> jammed))
+        .andThen(either(slowEjectCommand(), runOnce(motor::stopMotor), () -> jammed))
         .andThen(run(motor::stopMotor)) // wait here until the button is let go
         .finallyDo(() -> {
           motor.stopMotor();
@@ -446,9 +423,9 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /**
    * Hold-to-run: the rollers stay off until the tag says the cone is close, then pull it in until
-   * it hits the end, back off a hair and hold it there, the same as tap A. Before the cone is in,
-   * they stop again if the tag says it has backed away. If the tag is lost from view, they carry on
-   * with whatever they were doing.
+   * it hits the end and hold it there, the same as tap A. Before the cone is in, they stop again if
+   * the tag says it has backed away. If the tag is lost from view, they carry on with whatever they
+   * were doing.
    */
   public Command intakeWhenTagCloseCommand() {
     // "Carry on if the tag is lost" only applies while RB is held. At the moment RB is pressed, a
@@ -465,8 +442,8 @@ public class EndEffectorSubsystem extends SubsystemBase {
       } else {
         motor.stopMotor();
       }
-    }).until(() -> coneIsClose.get() && coneAtEnd())).andThen(backOffCommand())
-        .andThen(holdCommand()) // hold the cone until the button is let go
+    }).until(() -> coneIsClose.get() && coneAtEnd())).andThen(holdCommand()) // hold the cone until
+                                                                             // the button is let go
         .finallyDo(() -> {
           // releasing RB forgets everything, as if the robot just turned on
           coneIsClose.reset(false);
