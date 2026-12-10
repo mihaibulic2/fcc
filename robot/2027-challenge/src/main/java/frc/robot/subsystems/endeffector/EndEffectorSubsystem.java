@@ -7,6 +7,7 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.net.PortForwarder;
+import edu.wpi.first.networktables.ConnectionInfo;
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -555,35 +556,59 @@ public class EndEffectorSubsystem extends SubsystemBase {
 
   /**
    * Puts the Limelight's video on the dashboard under the fixed name "Limelight", whatever the
-   * camera itself is called. The camera lists the address of its video in the CameraPublisher
-   * table. A laptop plugged into the roboRIO by USB cannot reach the camera, so the roboRIO passes
-   * the video along (port forwarding) and the dashboard is given the roboRIO's addresses.
+   * camera itself is called. A laptop plugged into the roboRIO by USB cannot reach the camera, so
+   * the roboRIO passes the video along (port forwarding) and the dashboard is given the roboRIO's
+   * addresses.
    */
   private void showLimelightVideo() {
     if (limelightVideoShown || limelight == null) {
       return;
     }
-    NetworkTable cameras = NetworkTableInstance.getDefault().getTable("CameraPublisher");
-    String[] cameraStreams =
-        cameras.getSubTable(limelightName).getEntry("streams").getStringArray(new String[0]);
-    if (cameraStreams.length == 0) {
-      return; // the camera has not listed its video yet
+    URI cameraVideo = findLimelightVideo();
+    if (cameraVideo == null) {
+      return; // nothing says where the video is yet
     }
-    // looks like "mjpg:http://10.2.1.11:5800/stream.mjpg"
-    String cameraStream = cameraStreams[0];
-    URI cameraAddress = URI.create(cameraStream.substring(cameraStream.indexOf("http")));
-    PortForwarder.add(LIMELIGHT_VIDEO_PORT, cameraAddress.getHost(), cameraAddress.getPort());
+    System.out.println("Limelight video found at " + cameraVideo);
+    PortForwarder.add(LIMELIGHT_VIDEO_PORT, cameraVideo.getHost(), cameraVideo.getPort());
     int team = RobotController.getTeamNumber();
     String[] roboRioNames = {"roboRIO-" + team + "-FRC.local", // by name
         "10." + team / 100 + "." + team % 100 + ".2", // over the radio
         "172.22.11.2"}; // over USB
     String[] streams = new String[roboRioNames.length];
     for (int i = 0; i < roboRioNames.length; i++) {
-      streams[i] = cameraStream.replace(cameraAddress.getAuthority(),
+      streams[i] = "mjpg:" + cameraVideo.toString().replace(cameraVideo.getAuthority(),
           roboRioNames[i] + ":" + LIMELIGHT_VIDEO_PORT);
     }
-    cameras.getSubTable("Limelight").getEntry("streams").setStringArray(streams);
+    NetworkTableInstance.getDefault().getTable("CameraPublisher").getSubTable("Limelight")
+        .getEntry("streams").setStringArray(streams);
     limelightVideoShown = true;
+  }
+
+  /**
+   * Where the Limelight's video is, or null if nothing says yet. There are three places to find
+   * out, and the first one with an answer wins.
+   */
+  private URI findLimelightVideo() {
+    NetworkTableInstance networkTables = NetworkTableInstance.getDefault();
+    // 1. the camera writes it on the dashboard, like "http://10.2.1.11:5800"
+    String onDashboard = SmartDashboard.getString(limelightName + "_Stream", "");
+    if (onDashboard.contains("http")) {
+      return URI.create(onDashboard.substring(onDashboard.indexOf("http")));
+    }
+    // 2. the camera lists it with the other cameras, like "mjpg:http://10.2.1.11:5800/stream.mjpg"
+    String[] listed = networkTables.getTable("CameraPublisher").getSubTable(limelightName)
+        .getEntry("streams").getStringArray(new String[0]);
+    if (listed.length > 0 && listed[0].contains("http")) {
+      return URI.create(listed[0].substring(listed[0].indexOf("http")));
+    }
+    // 3. the roboRIO knows the address of everything connected to it, and a Limelight's video is
+    // always on port 5800
+    for (ConnectionInfo connection : networkTables.getConnections()) {
+      if (connection.remote_id.toLowerCase().contains("limelight")) {
+        return URI.create("http://" + connection.remote_ip + ":" + LIMELIGHT_VIDEO_PORT);
+      }
+    }
+    return null;
   }
 
   /** The Limelight counts up in "hb" for as long as it is running. */
