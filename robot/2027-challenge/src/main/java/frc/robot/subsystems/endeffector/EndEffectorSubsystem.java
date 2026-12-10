@@ -81,7 +81,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * can't spring back out. After tap A it stays on until another button takes the rollers or the
    * robot is disabled. After hold RB it stays on until RB is let go.
    */
-  private static final double HOLD_VOLTS = 0.5;
+  private static final double HOLD_VOLTS = 0.0;
 
   // Ejecting (tap B, a jammed cone, letting go of RT or RB)
   /** How long the rollers run out for a full eject, seconds. */
@@ -107,7 +107,7 @@ public class EndEffectorSubsystem extends SubsystemBase {
    * How far the rollers turn to take a cone from sitting on the rollers to the end, inches. Hold LT
    * measures it.
    */
-  private static final double TRAVEL_INCHES = 8.0;
+  private static final double TRAVEL_INCHES = 7.0;
   /** Getting within this much of TRAVEL_INCHES counts as "the cone made it", inches. */
   private static final double CLOSE_ENOUGH_INCHES = 0.6;
   /**
